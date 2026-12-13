@@ -242,6 +242,8 @@ document.getElementById('btn-reset').addEventListener('click', () => {
 // --- MonsterDex (Tabla de Compra, Selección y Colección) ---
 const dexBackdrop = document.getElementById('dex-backdrop');
 
+let selectedDexStage = 1;
+
 function renderDexModal() {
   const rarityBar = document.getElementById('rarity-bar');
   rarityBar.innerHTML = '';
@@ -259,32 +261,71 @@ function renderDexModal() {
     rarityBar.appendChild(chip);
   });
 
-  const tbody = document.getElementById('dex-tbody');
-  tbody.innerHTML = '';
+  const stageBar = document.getElementById('stage-bar');
+  if (stageBar) {
+    stageBar.innerHTML = '';
+    const shortStages = ['F1 Cría', 'F2 Juvenil', 'F3 Guerrero', 'F4 Guardián', 'F5 Titán'];
+    shortStages.forEach((label, idx) => {
+      const stageNum = idx + 1;
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = `rarity-chip ${selectedDexStage === stageNum ? 'active' : ''}`;
+      chip.style.borderColor = selectedDexStage === stageNum ? '#38bdf8' : '#334155';
+      chip.style.fontSize = '0.68rem';
+      chip.textContent = label;
+      chip.addEventListener('click', () => {
+        selectedDexStage = stageNum;
+        renderDexModal();
+      });
+      stageBar.appendChild(chip);
+    });
+  }
+
+  const grid = document.getElementById('dex-grid');
+  grid.innerHTML = '';
   const rar = MonsterCatalog.RARITIES[selectedDexRarity];
+  const isGolden = rar.id === 'golden';
+  const stageTitle = MonsterCatalog.EVOLUTION_NAMES[selectedDexStage - 1] || `Fase ${selectedDexStage}`;
 
   MonsterCatalog.SPECIES_LIST.forEach(sp => {
     const key = `${sp.id}_${rar.id}`;
     const isUnlocked = state.unlocked.includes(key);
     const isEquipped = state.species === sp.id && state.rarity === rar.id;
     const totalCost = sp.price + rar.price;
-    const thumbSrc = MonsterCatalog.buildMonsterSVG(sp.id, rar.id, 1, 'normal', 'clasica');
+    const thumbSrc = MonsterCatalog.buildMonsterSVG(sp.id, rar.id, selectedDexStage, 'normal', 'clasica');
 
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td><img src="${thumbSrc}" class="dex-thumb" alt="${sp.name}"></td>
-      <td><strong>${sp.name}</strong><br><span style="color:${rar.accent};font-size:0.6rem;">${rar.name}</span></td>
-      <td>${isEquipped ? '⭐ ACTIVO' : (isUnlocked ? '✓ Tuyo' : `🪙 ${totalCost}`)}</td>
-      <td>
-        <button type="button" class="btn-mini" data-sp="${sp.id}" data-rar="${rar.id}" data-cost="${totalCost}">
-          ${isEquipped ? 'EN USO' : (isUnlocked ? 'USAR' : 'COMPRAR')}
-        </button>
-      </td>
+    const card = document.createElement('div');
+    card.style.cssText = `
+      background: ${isGolden ? 'linear-gradient(160deg, #1e1b18 0%, #29200b 100%)' : '#0f172a'};
+      border: 1.5px solid ${isEquipped ? '#38bdf8' : (isGolden ? '#eab308' : rar.color)};
+      border-radius: 10px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      box-shadow: ${isGolden ? '0 0 12px rgba(234, 179, 8, 0.25)' : 'none'};
     `;
-    tbody.appendChild(tr);
+
+    card.innerHTML = `
+      <div style="width:76px; height:76px; display:flex; align-items:center; justify-content:center; background:radial-gradient(circle, rgba(255,255,255,0.07) 0%, transparent 70%); border-radius:8px; margin-bottom:4px;">
+        <img src="${thumbSrc}" style="width:72px; height:72px; object-fit:contain;" alt="${sp.name}">
+      </div>
+      <strong style="font-size:0.78rem; color:#f8fafc; line-height:1.15;">${sp.name}</strong>
+      <span style="color:${rar.accent}; font-size:0.65rem; font-weight:bold; margin-top:2px;">${rar.name.toUpperCase()}</span>
+      <span style="color:#94a3b8; font-size:0.6rem; margin-bottom:6px;">${stageTitle}</span>
+      <div style="font-size:0.7rem; margin-bottom:6px; color:#e2e8f0;">
+        ${isEquipped ? '⭐ ACTIVO' : (isUnlocked ? '✓ Desbloqueado' : `🟡 ${totalCost}`)}
+      </div>
+      <button type="button" class="btn-mini" data-sp="${sp.id}" data-rar="${rar.id}" data-cost="${totalCost}" style="width:100%; padding:5px 4px; font-size:0.68rem;">
+        ${isEquipped ? 'EN USO' : (isUnlocked ? 'USAR' : 'COMPRAR')}
+      </button>
+    `;
+
+    grid.appendChild(card);
   });
 
-  tbody.querySelectorAll('.btn-mini').forEach(btn => {
+  grid.querySelectorAll('.btn-mini').forEach(btn => {
     btn.addEventListener('click', () => {
       const spId = btn.dataset.sp;
       const rarId = btn.dataset.rar;
@@ -307,7 +348,7 @@ function renderDexModal() {
         if (window.sfx) sfx.buy();
         logEvent(`¡Desbloqueado ${spId.toUpperCase()} ${rarId.toUpperCase()}!`);
       } else {
-        logEvent(`Monedas insuficientes (necesitas 🪙 ${cost}).`);
+        logEvent(`Monedas insuficientes (necesitas 🟡 ${cost}).`);
         return;
       }
       updateUI();
