@@ -8,6 +8,43 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="assets/icon-192.svg">
   <link rel="stylesheet" href="src/css/style.css">
+
+<style id="game-feel-styles">
+  @keyframes petIdle {
+    0%, 100% { transform: translateY(0) scale(1, 1); }
+    50% { transform: translateY(-3px) scale(1.02, 0.98); }
+  }
+  @keyframes petBounce {
+    0%, 100% { transform: translateY(0) scale(1, 1); }
+    35% { transform: translateY(-16px) scale(0.94, 1.08); }
+    70% { transform: translateY(2px) scale(1.06, 0.94); }
+  }
+  @keyframes petLunge {
+    0%, 100% { transform: translateX(0) rotate(0deg); }
+    30% { transform: translateX(-8px) rotate(-6deg); }
+    60% { transform: translateX(22px) rotate(8deg) scale(1.1); }
+  }
+  @keyframes petEvolve {
+    0% { filter: brightness(1); transform: scale(1); }
+    40% { filter: brightness(2.6) drop-shadow(0 0 14px #facc15); transform: scale(1.22); }
+    100% { filter: brightness(1); transform: scale(1); }
+  }
+  @keyframes screenShake {
+    0%, 100% { transform: translate(0, 0); }
+    20% { transform: translate(-4px, 2px); }
+    40% { transform: translate(4px, -2px); }
+    60% { transform: translate(-3px, -1px); }
+    80% { transform: translate(3px, 1px); }
+  }
+  #pet-container img, #guest-sprite {
+    animation: petIdle 2.1s ease-in-out infinite;
+    transform-origin: bottom center;
+  }
+  .anim-bounce { animation: petBounce 0.55s ease !important; }
+  .anim-lunge { animation: petLunge 0.45s cubic-bezier(0.22, 1, 0.36, 1) !important; }
+  .anim-evolve { animation: petEvolve 0.9s ease-out !important; }
+  .screen-shake { animation: screenShake 0.35s ease !important; }
+</style>
 </head>
 <body>
   <main class="device-casing">

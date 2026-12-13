@@ -73,7 +73,7 @@ function gainXP(amount) {
     state.xp = 0;
     state.mood = 'feliz';
     if (window.sfx) sfx.evolve();
-    showFX('✨EVOLUCIÓN✨');
+    showFX('✨EVOLUCIÓN✨'); triggerPetAnim('anim-evolve', true);
     logEvent(`¡Evolucionó a ${MonsterCatalog.EVOLUTION_NAMES[state.stage - 1]}!`);
   }
 }
@@ -90,6 +90,23 @@ function syncAutoMood(forceHappy = false) {
     state.mood = 'feliz';
   } else {
     state.mood = 'normal';
+  }
+}
+
+
+function triggerPetAnim(animClass, shake = false) {
+  const sprite = dom.petContainer ? dom.petContainer.querySelector('img') : null;
+  if (sprite) {
+    sprite.classList.remove('anim-bounce', 'anim-lunge', 'anim-evolve');
+    void sprite.offsetWidth;
+    sprite.classList.add(animClass);
+    setTimeout(() => sprite.classList.remove(animClass), 950);
+  }
+  if (shake && dom.screen) {
+    dom.screen.classList.remove('screen-shake');
+    void dom.screen.offsetWidth;
+    dom.screen.classList.add('screen-shake');
+    setTimeout(() => dom.screen.classList.remove('screen-shake'), 400);
   }
 }
 
@@ -195,7 +212,7 @@ if (btnPet) {
     state.xp += 10;
     state.coins += 2;
     syncAutoMood(true);
-    showFX('❤️ +10 XP');
+    showFX('❤️ +10 XP'); triggerPetAnim('anim-bounce');
     logEvent('¡Caricia recibida! Tu Monster está feliz (+10 XP, +2 monedas).');
     updateUI(); saveState();
   });
@@ -206,14 +223,14 @@ if (btnTrain) {
   btnTrain.addEventListener('click', () => {
     if (state.hunger < 20 || state.health < 30) {
       logEvent('⚠️ Está muy cansado o hambriento para entrenar. ¡Aliméntalo primero!');
-      showFX('⚠️ SIN ENERGÍA');
+      showFX('⚠️ SIN ENERGÍA'); triggerPetAnim('anim-lunge', true);
       return;
     }
     if (window.sfx) sfx.click();
     state.hunger = Math.max(0, state.hunger - 12);
     state.xp += 25;
     syncAutoMood();
-    showFX('⚔️ +25 XP');
+    showFX('⚔️ +25 XP'); triggerPetAnim('anim-lunge', true);
     logEvent('¡Entrenamiento completado! +25 XP de evolución (-12% Saciedad).');
     updateUI(); saveState();
   });
@@ -410,6 +427,7 @@ function playConnectionAnimation(otherPet, mode) {
     'clasica'
   );
   guestMover.style.display = 'flex';
+  triggerPetAnim(mode === 'BATTLE' ? 'anim-lunge' : 'anim-bounce', mode === 'BATTLE');
   guestFx.textContent = mode === 'PAIR' ? '❤️ PARQUE' : (mode === 'BATTLE' ? '⚔️ SALÓN' : '⚽ CANCHA');
 
   const modeClass = mode === 'PAIR' ? 'scene-pair' : (mode === 'BATTLE' ? 'scene-battle' : 'scene-play');
