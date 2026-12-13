@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ghost Tamagotchi v3.0 Social</title>
+  <title>Ghost Tamagotchi v3.0 Isométrico</title>
   <link rel="stylesheet" href="src/css/style.css">
 </head>
 <body>
@@ -11,7 +11,7 @@
     <header class="device-header">
       <div class="header-left">
         <span class="status-led" id="status-led"></span>
-        <span class="device-title">GHOST-OS v3.0</span>
+        <span class="device-title">GHOST-OS v3.5 ISO</span>
         <span class="save-indicator" id="save-indicator" title="Guardado automático">💾</span>
       </div>
       <div class="header-right">
@@ -21,7 +21,8 @@
     </header>
 
     <section class="screen-bezel">
-      <div class="screen" id="screen">
+      <!-- Contenedor con clase dinámica de entorno: env-park, env-battle, env-court -->
+      <div class="screen env-park" id="screen">
         <div class="hud-top">
           <span>HP:<strong id="hud-health">100</strong>%</span>
           <span id="hud-mood">NOBLE</span>
@@ -29,8 +30,11 @@
         </div>
 
         <div class="playfield" id="playfield">
-          <!-- Tu Mascota -->
-          <div class="pet-mover" id="pet-mover">
+          <!-- Entorno isométrico de fondo -->
+          <div class="isometric-environment" id="isometric-environment"></div>
+
+          <!-- Tu Mascota detalla -->
+          <div class="pet-mover defined" id="pet-mover">
             <div class="pet-container" id="pet-container">
               <button type="button" class="radar-alert" id="radar-alert" style="display: none;" title="¡Mascota cerca!">!</button>
               <img src="assets/ghost-stage1.svg" alt="Tu Fantasma" class="pet-sprite" id="pet-sprite">
@@ -38,8 +42,8 @@
             </div>
           </div>
 
-          <!-- Mascota Visitante (aparece durante interacciones sociales) -->
-          <div class="guest-mover" id="guest-mover" style="display: none;">
+          <!-- Mascota Visitante detalla -->
+          <div class="guest-mover defined" id="guest-mover" style="display: none;">
             <img src="assets/ghost-stage1.svg" alt="Visitante" class="pet-sprite face-left" id="guest-sprite">
             <div class="guest-fx" id="guest-fx"></div>
           </div>
@@ -104,7 +108,7 @@
       <div class="stat-row"><label>Salud</label><progress id="bar-health" value="100" max="100"></progress></div>
       <div class="stat-row"><label>Saciedad</label><progress id="bar-hunger" value="100" max="100"></progress></div>
       <div class="stat-row"><label>Evolución</label><progress id="bar-xp" value="0" max="100"></progress></div>
-      <p class="event-log" id="event-log">&gt; Radar social v3.0 activo.</p>
+      <p class="event-log" id="event-log">&gt; Motores isométricos cargados.</p>
     </footer>
   </main>
 

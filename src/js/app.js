@@ -1,4 +1,4 @@
-const STORAGE_KEY = 'ghost_tamagotchi_v3_social';
+const STORAGE_KEY = 'ghost_tamagotchi_v3.5_isometric';
 const defaultState = {
   health: 100, hunger: 100, xp: 0, stage: 1,
   isAngry: false, angerCounter: 0, isSick: false,
@@ -14,6 +14,7 @@ const dom = {
   hudHealth: document.getElementById('hud-health'),
   hudHunger: document.getElementById('hud-hunger'),
   hudMood: document.getElementById('hud-mood'),
+  screen: document.getElementById('screen'),
   playfield: document.getElementById('playfield'),
   petMover: document.getElementById('pet-mover'),
   sprite: document.getElementById('pet-sprite'),
@@ -71,29 +72,33 @@ function updateUI() {
   dom.barXp.value = state.xp;
   dom.xpBar.style.width = `${Math.min(100, (state.xp / maxXp) * 100)}%`;
 
-  dom.sprite.classList.toggle('face-left', state.facingLeft);
-  dom.sprite.classList.toggle('angry', state.isAngry);
-  dom.sprite.classList.toggle('evolved', state.stage === 2);
-  dom.sprite.classList.toggle('titan', state.stage === 3);
-
-  if (state.stage === 1) {
-    dom.stageLabel.textContent = 'FASE 1: ESPECTRO';
-    dom.sprite.src = state.isAngry ? 'assets/ghost-stage1-angry.svg' : 'assets/ghost-stage1.svg';
-  } else if (state.stage === 2) {
-    dom.stageLabel.textContent = 'FASE 2: MONSTRUO';
-    dom.sprite.src = state.isAngry ? 'assets/ghost-stage2-angry.svg' : 'assets/ghost-stage2-monster.svg';
-  } else {
-    dom.stageLabel.textContent = 'FASE 3: TITÁN';
-    dom.sprite.src = state.isAngry ? 'assets/ghost-stage3-angry.svg' : 'assets/ghost-stage3-titan.svg';
-  }
+  // Sprites con silueta definida
+  dom.sprite.src = state.stage === 1 
+    ? (state.isAngry ? 'assets/ghost-stage1-angry.svg' : 'assets/ghost-stage1.svg')
+    : (state.stage === 2 
+      ? (state.isAngry ? 'assets/ghost-stage2-angry.svg' : 'assets/ghost-stage2-monster.svg')
+      : (state.isAngry ? 'assets/ghost-stage3-angry.svg' : 'assets/ghost-stage3-titan.svg'));
 
   dom.hudMood.textContent = state.partnerId ? 'EN PAREJA ❤️' : (state.isAngry ? 'BRAVO' : 'NOBLE');
 }
 
-// Patrulla autónoma en pantalla
+// Escenas de Entorno Dinámicas
+function applyEnvironment(mode) {
+  dom.screen.classList.remove('env-park', 'env-battle', 'env-court');
+  if (mode === 'PAIR') dom.screen.classList.add('env-park');
+  else if (mode === 'BATTLE') dom.screen.classList.add('env-battle');
+  else if (mode === 'PLAY') dom.screen.classList.add('env-court');
+}
+
+function resetEnvironment() {
+  dom.screen.classList.remove('env-park', 'env-battle', 'env-court');
+  dom.screen.classList.add('env-park'); // Entorno base
+}
+
+// Patrulla en Parque
 function patrolStep() {
-  const maxOffset = Math.max(35, (dom.playfield.clientWidth / 2) - 48);
-  const step = (Math.floor(Math.random() * 3) + 1) * 16;
+  const maxOffset = Math.max(30, (dom.playfield.clientWidth / 2) - 50);
+  const step = (Math.floor(Math.random() * 3) + 1) * 12;
   const dir = Math.random() > 0.5 ? 1 : -1;
   let nextX = state.posX + (step * dir);
   if (nextX > maxOffset) nextX = maxOffset - 8;
@@ -128,6 +133,7 @@ document.getElementById('btn-reset').addEventListener('click', () => {
   state = { ...defaultState };
   localStorage.removeItem(STORAGE_KEY);
   dom.petMover.style.transform = 'translateX(0px)';
+  resetEnvironment();
   if (window.sfx) sfx.reset();
   logEvent('Sistema reiniciado.');
   updateUI();
@@ -147,7 +153,7 @@ dom.petContainer.addEventListener('click', () => {
   updateUI(); saveState();
 });
 
-// --- Integración Motor Social ---
+// --- Motor Social Isométrico ---
 const radarAlertBtn = document.getElementById('radar-alert');
 const socialBackdrop = document.getElementById('social-backdrop');
 const authBackdrop = document.getElementById('auth-backdrop');
@@ -175,6 +181,41 @@ const socialEngine = new GhostSocialEngine(state, {
 });
 
 document.getElementById('my-peer-id').textContent = socialEngine.peerId;
+
+function playIsometricInteraction(otherPet, mode) {
+  applyEnvironment(mode);
+
+  const guestMover = document.getElementById('guest-mover');
+  const guestSprite = document.getElementById('guest-sprite');
+  const guestFx = document.getElementById('guest-fx');
+
+  const stageSprites = {
+    1: 'assets/ghost-stage1.svg',
+    2: 'assets/ghost-stage2-monster.svg',
+    3: 'assets/ghost-stage3-titan.svg'
+  };
+  guestSprite.src = stageSprites[otherPet.stage] || stageSprites[1];
+  guestMover.style.display = 'flex';
+
+  const modeClass = mode === 'PAIR' ? 'scene-pair' : (mode === 'BATTLE' ? 'scene-battle' : 'scene-play');
+  const modeIcon = mode === 'PAIR' ? '❤️💕❤️' : (mode === 'BATTLE' ? '⚔️💥⚡' : '🎮✨⚽');
+
+  dom.playfield.classList.add('scene-active', modeClass);
+  guestFx.textContent = modeIcon;
+
+  setTimeout(() => {
+    dom.playfield.classList.remove('scene-active', 'scene-pair', 'scene-battle', 'scene-play');
+    guestMover.style.display = 'none';
+    guestFx.textContent = '';
+    resetEnvironment();
+  }, 6000);
+}
+
+const originalExecute = socialEngine.executeInteraction.bind(socialEngine);
+socialEngine.executeInteraction = function(otherPet, mode) {
+  playIsometricInteraction(otherPet, mode);
+  originalExecute(otherPet, mode);
+};
 
 function renderNearbyList() {
   const listEl = document.getElementById('nearby-list');
@@ -244,44 +285,11 @@ document.getElementById('btn-auth-reject').addEventListener('click', () => {
 
 // Arranque
 loadState();
+resetEnvironment();
 updateUI();
-setInterval(patrolStep, 2200);
+setInterval(patrolStep, 2400);
 setInterval(() => {
   state.hunger = Math.max(0, state.hunger - 1);
   updateUI(); saveState();
 }, 8000);
-logEvent('Radar social v3.0 activo.');
-
-// --- Escena Visual de Interacción Social (5 segundos en pantalla) ---
-function playSocialScene(otherPet, mode) {
-  const guestMover = document.getElementById('guest-mover');
-  const guestSprite = document.getElementById('guest-sprite');
-  const guestFx = document.getElementById('guest-fx');
-
-  const stageSprites = {
-    1: 'assets/ghost-stage1.svg',
-    2: 'assets/ghost-stage2-monster.svg',
-    3: 'assets/ghost-stage3-titan.svg'
-  };
-  guestSprite.src = stageSprites[otherPet.stage] || stageSprites[1];
-  guestMover.style.display = 'flex';
-
-  const modeClass = mode === 'PAIR' ? 'scene-pair' : (mode === 'BATTLE' ? 'scene-battle' : 'scene-play');
-  const modeIcon = mode === 'PAIR' ? '❤️💕❤️' : (mode === 'BATTLE' ? '⚔️💥⚡' : '🎮✨⚽');
-
-  dom.playfield.classList.add('scene-active', modeClass);
-  guestFx.textContent = modeIcon;
-
-  setTimeout(() => {
-    dom.playfield.classList.remove('scene-active', 'scene-pair', 'scene-battle', 'scene-play');
-    guestMover.style.display = 'none';
-    guestFx.textContent = '';
-  }, 5000);
-}
-
-// Conectar escena visual al motor social existente
-const originalExecute = socialEngine.executeInteraction.bind(socialEngine);
-socialEngine.executeInteraction = function(otherPet, mode) {
-  playSocialScene(otherPet, mode);
-  originalExecute(otherPet, mode);
-};
+logEvent('Entornos isométricos v3.5 activos.');
