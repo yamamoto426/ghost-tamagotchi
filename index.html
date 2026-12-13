@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ghost Tamagotchi v3.0 - Micro-Display Simulator</title>
+    <link rel="stylesheet" href="src/css/style.css">
+</head>
+<body>
+    <main class="device-casing">
+        <header class="device-header">
+            <div class="header-left">
+                <span class="status-led" id="status-led"></span>
+                <span class="device-label">GHOST-OS v3.0</span>
+            </div>
+            <div class="header-right">
+                <span class="save-indicator" id="save-indicator" title="Progreso guardado en memoria">💾</span>
+                <button type="button" class="btn-mute" id="btn-mute" title="Activar/Silenciar audio 8-bit">🔊</button>
+                <span class="stage-badge" id="stage-label">FASE 1: ESPECTRO</span>
+            </div>
+        </header>
+
+        <!-- Pantalla simulada para microcontroladores (ESP32 / Raspberry Pi) -->
+        <section class="screen-bezel">
+            <div class="screen" id="screen">
+                <!-- HUD superior en pantalla -->
+                <div class="hud-top">
+                    <span>HP:<strong id="hud-health">100</strong>%</span>
+                    <span id="hud-mood">MALVADO</span>
+                    <span>FD:<strong id="hud-hunger">100</strong>%</span>
+                </div>
+
+                <!-- Área de patrulla y movimiento autónomo -->
+                <div class="playfield" id="playfield">
+                    <div class="pet-mover" id="pet-mover">
+                        <div class="pet-container" id="pet-container" title="Toca al fantasma para interactuar">
+                            <img src="assets/ghost-stage1.svg" alt="Fantasma Pixel Art" class="pet-sprite" id="pet-sprite">
+                            <div class="fx-layer" id="fx-layer"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Barra de experiencia / evolución -->
+                <div class="hud-bottom">
+                    <div class="xp-bar-bg">
+                        <div class="xp-bar-fill" id="xp-bar" style="width: 0%;"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Controles físicos simulados -->
+        <section class="controls">
+            <button type="button" class="btn-action" id="btn-feed" data-action="feed">
+                <span class="btn-icon">🍖</span>
+                <span>ALIMENTAR</span>
+            </button>
+            <button type="button" class="btn-action" id="btn-heal" data-action="heal">
+                <span class="btn-icon">💊</span>
+                <span>CURAR</span>
+            </button>
+            <button type="button" class="btn-action" id="btn-calm" data-action="calm">
+                <span class="btn-icon">❄️</span>
+                <span>CALMAR</span>
+            </button>
+            <button type="button" class="btn-action btn-secondary" id="btn-reset" data-action="reset">
+                <span class="btn-icon">🔄</span>
+                <span>REINICIAR</span>
+            </button>
+        </section>
+
+        <footer class="telemetry-panel">
+            <div class="stat-row">
+                <label>Salud</label>
+                <progress id="bar-health" value="100" max="100"></progress>
+            </div>
+            <div class="stat-row">
+                <label>Saciedad</label>
+                <progress id="bar-hunger" value="100" max="100"></progress>
+            </div>
+            <div class="stat-row">
+                <label>Evolución</label>
+                <progress id="bar-xp" value="0" max="100"></progress>
+            </div>
+            <p class="event-log" id="event-log">v3.0 listo: Memoria persistente activa.</p>
+        </footer>
+    </main>
+
+    <script src="src/js/sound.js"></script>
+    <script src="src/js/app.js"></script>
+</body>
+</html>
