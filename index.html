@@ -45,6 +45,81 @@
   .anim-evolve { animation: petEvolve 0.9s ease-out !important; }
   .screen-shake { animation: screenShake 0.35s ease !important; }
 </style>
+
+<style id="joystick-neon-styles">
+  .joystick-pad {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 10px;
+    background: rgba(15, 23, 42, 0.85);
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    margin-bottom: 10px;
+  }
+  .joystick-ring {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+  }
+  .joystick-sub {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+  .joy-btn {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    border: 2.5px solid rgba(255, 255, 255, 0.2);
+    background: radial-gradient(circle at 30% 30%, #1e293b, #0f172a);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    transition: transform 0.1s ease, box-shadow 0.2s ease;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .joy-btn:active {
+    transform: translateY(4px) scale(0.93);
+  }
+  .joy-icon {
+    font-size: 1.45rem;
+    pointer-events: none;
+  }
+  .joy-pet {
+    border-color: #06b6d4;
+    box-shadow: 0 0 14px rgba(6, 182, 212, 0.45), inset 0 0 8px rgba(6, 182, 212, 0.25);
+  }
+  .joy-pet:active {
+    box-shadow: 0 0 6px rgba(6, 182, 212, 0.9);
+  }
+  .joy-train {
+    border-color: #f97316;
+    box-shadow: 0 0 14px rgba(249, 115, 22, 0.45), inset 0 0 8px rgba(249, 115, 22, 0.25);
+  }
+  .joy-train:active {
+    box-shadow: 0 0 6px rgba(249, 115, 22, 0.9);
+  }
+  .joy-feed {
+    border-color: #10b981;
+    box-shadow: 0 0 14px rgba(16, 185, 129, 0.45), inset 0 0 8px rgba(16, 185, 129, 0.25);
+  }
+  .joy-feed:active {
+    box-shadow: 0 0 6px rgba(16, 185, 129, 0.9);
+  }
+  .joy-heal {
+    border-color: #3b82f6;
+    box-shadow: 0 0 14px rgba(59, 130, 246, 0.45), inset 0 0 8px rgba(59, 130, 246, 0.25);
+  }
+  .joy-heal:active {
+    box-shadow: 0 0 6px rgba(59, 130, 246, 0.9);
+  }
+</style>
 </head>
 <body>
   <main class="device-casing">
@@ -101,17 +176,25 @@
       </div>
     </section>
 
-    <!-- Selector rápido de estado y skin para probar o gestionar -->
-    <section class="controls" style="margin-bottom: 8px;">
-      <button type="button" class="btn-action" id="btn-pet"><span>❤️</span><span>ACARICIAR</span></button>
-      <button type="button" class="btn-action" id="btn-train"><span>⚔️</span><span>ENTRENAR</span></button>
-    </section>
-
-    <section class="controls">
-      <button type="button" class="btn-action" id="btn-feed"><span>🍖</span><span>ALIMENTAR</span></button>
-      <button type="button" class="btn-action" id="btn-heal"><span>💊</span><span>CURAR</span></button>
-      <button type="button" class="btn-action" id="btn-dex"><span>🏆</span><span>MONSTERDEX</span></button>
-      <button type="button" class="btn-action" id="btn-social"><span>📡</span><span>CONECTAR</span></button>
+    <section class="joystick-pad">
+      <div class="joystick-ring">
+        <button type="button" class="joy-btn joy-pet" id="btn-pet" aria-label="Acariciar" title="Acariciar">
+          <span class="joy-icon">❤️</span>
+        </button>
+        <button type="button" class="joy-btn joy-train" id="btn-train" aria-label="Entrenar" title="Entrenar">
+          <span class="joy-icon">⚔️</span>
+        </button>
+        <button type="button" class="joy-btn joy-feed" id="btn-feed" aria-label="Alimentar" title="Alimentar">
+          <span class="joy-icon">🍗</span>
+        </button>
+        <button type="button" class="joy-btn joy-heal" id="btn-heal" aria-label="Curar" title="Curar">
+          <span class="joy-icon">💊</span>
+        </button>
+      </div>
+      <div class="joystick-sub">
+        <button type="button" class="btn-action" id="btn-dex"><span>🏆</span><span>MONSTERDEX</span></button>
+        <button type="button" class="btn-action" id="btn-social"><span>📡</span><span>CONECTAR</span></button>
+      </div>
     </section>
 
     <!-- Modal MonsterDex (Tabla de Personajes, Rarezas y Evoluciones) -->
