@@ -1,96 +1,87 @@
-/**
- * RetroSoundEngine - Sintetizador 8-bit sin archivos externos (Web Audio API)
- * Emula un buzzer piezoeléctrico de microcontrolador / consola portátil.
- */
 class RetroSoundEngine {
-    constructor() {
-        this.ctx = null;
-        this.muted = false;
+  constructor() {
+    this.ctx = null;
+    this.muted = false;
+  }
+
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
     }
-
-    init() {
-        if (!this.ctx) {
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            this.ctx = new AudioCtx();
-        }
-        if (this.ctx.state === 'suspended') {
-            this.ctx.resume();
-        }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume();
     }
+  }
 
-    setMuted(flag) {
-        this.muted = Boolean(flag);
-        return this.muted;
-    }
+  tone(freq, type = 'square', duration = 0.08, delay = 0, vol = 0.14) {
+    if (this.muted) return;
+    this.init();
+    if (!this.ctx) return;
 
-    toggleMute() {
-        this.muted = !this.muted;
-        return this.muted;
-    }
+    const now = this.ctx.currentTime + delay;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
 
-    playTone(freq, duration, type = 'square', delay = 0, volume = 0.08) {
-        if (this.muted) return;
-        this.init();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
 
-        const now = this.ctx.currentTime + delay;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, now);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
 
-        gain.gain.setValueAtTime(volume, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
 
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
+  // Sonido táctil para todos los botones
+  click() {
+    this.tone(620, 'square', 0.045, 0, 0.12);
+    this.tone(880, 'square', 0.04, 0.03, 0.09);
+  }
 
-        osc.start(now);
-        osc.stop(now + duration);
-    }
+  // Sonido dedicado al alimentar (masticar + energía)
+  feed() {
+    this.tone(330, 'triangle', 0.07, 0, 0.18);
+    this.tone(440, 'triangle', 0.07, 0.08, 0.18);
+    this.tone(587, 'square', 0.09, 0.16, 0.15);
+    this.tone(784, 'square', 0.12, 0.25, 0.14);
+  }
 
-    poke() {
-        this.playTone(520, 0.06, 'square', 0);
-        this.playTone(780, 0.08, 'square', 0.05);
-    }
+  heal() {
+    this.tone(523.25, 'sine', 0.09, 0, 0.16);
+    this.tone(659.25, 'sine', 0.09, 0.09, 0.16);
+    this.tone(783.99, 'sine', 0.14, 0.18, 0.16);
+  }
 
-    feed() {
-        this.playTone(330, 0.07, 'square', 0);
-        this.playTone(440, 0.07, 'square', 0.07);
-        this.playTone(660, 0.12, 'square', 0.14);
-    }
+  poke() {
+    this.tone(480, 'square', 0.06, 0, 0.13);
+    this.tone(720, 'square', 0.07, 0.06, 0.13);
+  }
 
-    heal() {
-        const notes = [440, 554.37, 659.25, 880];
-        notes.forEach((n, i) => {
-            this.playTone(n, 0.09, 'triangle', i * 0.07, 0.12);
-        });
-    }
+  connect() {
+    this.tone(440, 'square', 0.07, 0, 0.15);
+    this.tone(554, 'square', 0.07, 0.08, 0.15);
+    this.tone(659, 'square', 0.07, 0.16, 0.15);
+    this.tone(880, 'triangle', 0.18, 0.24, 0.18);
+  }
 
-    calm() {
-        this.playTone(600, 0.1, 'sine', 0, 0.1);
-        this.playTone(420, 0.12, 'sine', 0.09, 0.1);
-        this.playTone(300, 0.16, 'sine', 0.18, 0.1);
-    }
+  evolve() {
+    const notes = [392, 493.88, 587.33, 783.99, 987.77];
+    notes.forEach((n, i) => this.tone(n, 'square', 0.09, i * 0.08, 0.16));
+  }
 
-    angry() {
-        this.playTone(160, 0.12, 'sawtooth', 0, 0.12);
-        this.playTone(120, 0.18, 'sawtooth', 0.11, 0.12);
-    }
+  buy() {
+    this.tone(987.77, 'square', 0.07, 0, 0.16);
+    this.tone(1318.51, 'square', 0.16, 0.07, 0.16);
+  }
 
-    evolve() {
-        const fanfare = [392, 523.25, 659.25, 783.99, 659.25, 1046.5];
-        const times = [0, 0.09, 0.18, 0.27, 0.38, 0.48];
-        fanfare.forEach((freq, idx) => {
-            const dur = idx === fanfare.length - 1 ? 0.28 : 0.08;
-            this.playTone(freq, dur, 'square', times[idx], 0.09);
-        });
-    }
-
-    reset() {
-        this.playTone(400, 0.07, 'square', 0);
-        this.playTone(250, 0.12, 'square', 0.07);
-    }
+  reset() {
+    this.tone(300, 'sawtooth', 0.12, 0, 0.14);
+    this.tone(180, 'sawtooth', 0.18, 0.12, 0.14);
+  }
 }
 
 window.sfx = new RetroSoundEngine();

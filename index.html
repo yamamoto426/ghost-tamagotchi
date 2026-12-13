@@ -2,8 +2,11 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ghost Tamagotchi v3.0 Isométrico</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f131c">
+  <title>Colombia Monster Tamagotchi v4.0</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="assets/icon-192.svg">
   <link rel="stylesheet" href="src/css/style.css">
 </head>
 <body>
@@ -11,40 +14,44 @@
     <header class="device-header">
       <div class="header-left">
         <span class="status-led" id="status-led"></span>
-        <span class="device-title">GHOST-OS v3.5 ISO</span>
-        <span class="save-indicator" id="save-indicator" title="Guardado automático">💾</span>
+        <span class="device-title">MONSTER-CO v4.0</span>
+        <span class="offline-badge" id="offline-badge" title="Modo Offline Listo">OFFLINE OK</span>
       </div>
       <div class="header-right">
-        <button type="button" class="btn-icon-control" id="btn-theme" title="Cambiar Tema">🌙</button>
-        <span class="stage-badge" id="stage-label">FASE 1: ESPECTRO</span>
+        <span class="coin-badge">🪙 <strong id="hud-coins">150</strong></span>
+        <button type="button" class="btn-icon-control" id="btn-sound" title="Audio">🔊</button>
       </div>
     </header>
 
+    <div class="sub-header">
+      <span class="species-label" id="species-label">LEOPARDO • MADERA</span>
+      <span class="stage-badge" id="stage-label">FASE 1: CRÍA</span>
+    </div>
+
     <section class="screen-bezel">
-      <!-- Contenedor con clase dinámica de entorno: env-park, env-battle, env-court -->
       <div class="screen env-park" id="screen">
         <div class="hud-top">
           <span>HP:<strong id="hud-health">100</strong>%</span>
-          <span id="hud-mood">NOBLE</span>
+          <span class="mood-pill" id="hud-mood">NORMAL</span>
           <span>FD:<strong id="hud-hunger">100</strong>%</span>
         </div>
 
         <div class="playfield" id="playfield">
-          <!-- Entorno isométrico de fondo -->
-          <div class="isometric-environment" id="isometric-environment"></div>
+          <!-- Ondas / Partículas de conexión social -->
+          <div class="connect-fx-ring" id="connect-fx-ring"></div>
 
-          <!-- Tu Mascota detalla -->
-          <div class="pet-mover defined" id="pet-mover">
+          <!-- Tu Monster -->
+          <div class="pet-mover" id="pet-mover">
             <div class="pet-container" id="pet-container">
-              <button type="button" class="radar-alert" id="radar-alert" style="display: none;" title="¡Mascota cerca!">!</button>
-              <img src="assets/ghost-stage1.svg" alt="Tu Fantasma" class="pet-sprite" id="pet-sprite">
+              <button type="button" class="radar-alert" id="radar-alert" style="display: none;">!</button>
+              <img src="" alt="Tu Monster" class="pet-sprite" id="pet-sprite">
               <div class="fx-layer" id="fx-layer"></div>
             </div>
           </div>
 
-          <!-- Mascota Visitante detalla -->
-          <div class="guest-mover defined" id="guest-mover" style="display: none;">
-            <img src="assets/ghost-stage1.svg" alt="Visitante" class="pet-sprite face-left" id="guest-sprite">
+          <!-- Monster Visitante -->
+          <div class="guest-mover" id="guest-mover" style="display: none;">
+            <img src="" alt="Visitante" class="pet-sprite face-left" id="guest-sprite">
             <div class="guest-fx" id="guest-fx"></div>
           </div>
         </div>
@@ -57,37 +64,65 @@
       </div>
     </section>
 
+    <!-- Selector rápido de estado y skin para probar o gestionar -->
+    <section class="state-strip">
+      <select id="select-mood" class="mini-select" title="Estado del Monster">
+        <option value="normal">😐 Normal</option>
+        <option value="feliz">😄 Feliz</option>
+        <option value="triste">😢 Triste</option>
+        <option value="enojado">😠 Enojado</option>
+        <option value="furioso">🔥 Furioso</option>
+        <option value="enfermo">🤒 Enfermo</option>
+      </select>
+      <select id="select-skin" class="mini-select" title="Skin">
+        <option value="clasica">🎨 Skin Clásica</option>
+        <option value="neon">⚡ Skin Neón</option>
+        <option value="sombra">🌑 Skin Sombra</option>
+      </select>
+    </section>
+
     <section class="controls">
       <button type="button" class="btn-action" id="btn-feed"><span>🍖</span><span>ALIMENTAR</span></button>
       <button type="button" class="btn-action" id="btn-heal"><span>💊</span><span>CURAR</span></button>
-      <button type="button" class="btn-action" id="btn-social"><span>📡</span><span>SOCIAL</span></button>
-      <button type="button" class="btn-action btn-secondary" id="btn-reset"><span>🔄</span><span>REINICIAR</span></button>
+      <button type="button" class="btn-action" id="btn-dex"><span>🏆</span><span>MONSTERDEX</span></button>
+      <button type="button" class="btn-action" id="btn-social"><span>📡</span><span>CONECTAR</span></button>
     </section>
 
-    <!-- Modal Menú Social -->
+    <!-- Modal MonsterDex (Tabla de Personajes, Rarezas y Evoluciones) -->
+    <section class="modal-backdrop" id="dex-backdrop">
+      <div class="modal-panel dex-panel">
+        <div class="modal-header">
+          <span>🏆 MONSTERDEX COLOMBIA</span>
+          <button type="button" class="btn-close-modal" id="btn-close-dex">✕</button>
+        </div>
+
+        <div class="rarity-bar" id="rarity-bar"></div>
+
+        <div class="dex-table-wrap">
+          <table class="dex-table">
+            <thead>
+              <tr>
+                <th>Monster</th>
+                <th>Especie</th>
+                <th>Estado</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody id="dex-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Modal Radar Social -->
     <section class="modal-backdrop" id="social-backdrop">
       <div class="modal-panel">
         <div class="modal-header">
-          <span>RADAR SOCIAL // ID: <strong id="my-peer-id">---</strong></span>
+          <span>RADAR // ID: <strong id="my-peer-id">---</strong></span>
           <button type="button" class="btn-close-modal" id="btn-close-social">✕</button>
         </div>
-        <div class="social-tabs">
-          <button type="button" class="tab-btn active" data-tab="nearby">CERCANOS</button>
-          <button type="button" class="tab-btn" data-tab="code">CÓDIGO</button>
-        </div>
-        <div class="tab-content" id="tab-nearby">
-          <div id="nearby-list" class="nearby-list">
-            <p class="empty-msg">Escaneando radar de proximidad...</p>
-          </div>
-        </div>
-        <div class="tab-content" id="tab-code" style="display: none;">
-          <div class="code-box">
-            <label>Ingresar código de amigo:</label>
-            <div class="code-input-row">
-              <input type="text" id="input-friend-code" placeholder="Ej: GH-A1B2" maxlength="7">
-              <button type="button" class="btn-action" id="btn-connect-code">CONECTAR</button>
-            </div>
-          </div>
+        <div id="nearby-list" class="nearby-list">
+          <p class="empty-msg">Buscando otros Monster cercanos...</p>
         </div>
       </div>
     </section>
@@ -95,10 +130,10 @@
     <!-- Modal Autorización -->
     <section class="modal-backdrop" id="auth-backdrop">
       <div class="modal-panel auth-panel">
-        <div class="modal-header"><span>⚠️ SOLICITUD ENTRANTE</span></div>
+        <div class="modal-header"><span>📡 CONEXIÓN ENTRANTE</span></div>
         <div class="auth-body" id="auth-body"></div>
         <div class="auth-actions">
-          <button type="button" class="btn-action btn-accept" id="btn-auth-accept">✓ AUTORIZAR</button>
+          <button type="button" class="btn-action btn-accept" id="btn-auth-accept">✓ CONECTAR</button>
           <button type="button" class="btn-action btn-reject" id="btn-auth-reject">✕ RECHAZAR</button>
         </div>
       </div>
@@ -108,11 +143,16 @@
       <div class="stat-row"><label>Salud</label><progress id="bar-health" value="100" max="100"></progress></div>
       <div class="stat-row"><label>Saciedad</label><progress id="bar-hunger" value="100" max="100"></progress></div>
       <div class="stat-row"><label>Evolución</label><progress id="bar-xp" value="0" max="100"></progress></div>
-      <p class="event-log" id="event-log">&gt; Motores isométricos cargados.</p>
+      <p class="event-log" id="event-log">&gt; Sistema Monster-CO listo.</p>
+      <div class="creator-credits">
+        <span>Creado por <strong>山本 (Yamamoto)</strong> • Edición Colombia Monster</span>
+        <button type="button" class="btn-reset-link" id="btn-reset">Reiniciar</button>
+      </div>
     </footer>
   </main>
 
   <script src="src/js/sound.js"></script>
+  <script src="src/js/monsters.js"></script>
   <script src="src/js/social.js"></script>
   <script src="src/js/app.js"></script>
 </body>
