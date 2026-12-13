@@ -4,9 +4,9 @@
   --casing-border: #1e293b;
   --screen-bg: #05070d;
   --pixel-cyan: #38bdf8;
-  --pixel-red: #ef4444;
   --pixel-gold: #facc15;
   --pixel-green: #22c55e;
+  --pixel-red: #ef4444;
   --text-main: #f1f5f9;
   --text-muted: #64748b;
 }
@@ -31,7 +31,7 @@ body {
   padding: 18px;
   width: 100%;
   max-width: 420px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
 }
 
 .device-header {
@@ -81,35 +81,79 @@ body {
   margin-bottom: 16px;
 }
 
-/* --- Pantalla con Motor Isométrico --- */
+/* --- Pantalla OLED con Escenarios Detallados --- */
 .screen {
   width: 100%;
   aspect-ratio: 2 / 1;
+  background-color: #09131c;
   position: relative;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   padding: 6px 8px;
   image-rendering: pixelated;
-  transition: background 0.5s ease;
+  transition: background 0.35s ease;
 }
 
-/* Entorno Parque (ENAMORADOS) */
+/* Escenario 1: Parque Romántico (Pareja) */
 .screen.env-park {
-  background: linear-gradient(135deg, #1e3a29 0%, #173d1e 50%, #0d2813 100%);
-  background-image: radial-gradient(circle at 70% 30%, rgba(244, 114, 182, 0.15) 0%, transparent 60%);
+  background:
+    radial-gradient(circle at 18% 25%, #22c55e 0 14px, #15803d 14px 22px, transparent 23px),
+    radial-gradient(circle at 82% 28%, #22c55e 0 16px, #15803d 16px 24px, transparent 25px),
+    linear-gradient(180deg, #0c4a6e 0% 42%, #166534 42% 75%, #14532d 75% 100%);
+}
+.screen.env-park::after {
+  content: '';
+  position: absolute;
+  bottom: 12%;
+  left: 15%;
+  right: 15%;
+  height: 14px;
+  background: repeating-linear-gradient(90deg, #cbd5e1 0 18px, #64748b 18px 20px);
+  border: 2px solid #334155;
+  border-radius: 3px;
+  opacity: 0.85;
+  z-index: 1;
 }
 
-/* Entorno Salón de Batalla (BATALLA) */
+/* Escenario 2: Salón de Batalla */
 .screen.env-battle {
-  background: linear-gradient(135deg, #27272a 0%, #18181b 70%, #09090b 100%);
-  background-image: repeating-linear-gradient(45deg, rgba(39, 39, 42, 0.4) 0, rgba(39, 39, 42, 0.4) 2px, transparent 0, transparent 16px);
+  background:
+    repeating-linear-gradient(90deg, #334155 0 14px, #1e293b 14px 28px, transparent 28px 110px),
+    linear-gradient(180deg, #1e1b4b 0% 48%, #312e81 48% 52%, #0f172a 52% 100%);
+}
+.screen.env-battle::after {
+  content: '';
+  position: absolute;
+  bottom: 10%;
+  left: 22%;
+  right: 22%;
+  height: 24px;
+  border: 2px solid #facc15;
+  background: rgba(239, 68, 68, 0.16);
+  transform: perspective(60px) rotateX(35deg);
+  z-index: 1;
 }
 
-/* Entorno Cancha (JUGAR) */
+/* Escenario 3: Cancha de Fútbol (Jugar) */
 .screen.env-court {
-  background: linear-gradient(135deg, #155e37 0%, #14532d 70%, #052e16 100%);
-  background-image: radial-gradient(circle at 30% 70%, rgba(56, 189, 248, 0.15) 0%, transparent 60%);
+  background:
+    linear-gradient(180deg, #0369a1 0% 36%, #15803d 36% 100%);
+}
+.screen.env-court::after {
+  content: '';
+  position: absolute;
+  bottom: 10%;
+  left: 14%;
+  right: 14%;
+  height: 34px;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  background:
+    linear-gradient(90deg, transparent 49%, rgba(255,255,255,0.85) 49% 51%, transparent 51%),
+    repeating-linear-gradient(90deg, rgba(22, 101, 52, 0.6) 0 16px, rgba(21, 128, 61, 0.6) 16px 32px);
+  transform: perspective(70px) rotateX(30deg);
+  z-index: 1;
 }
 
 .hud-top {
@@ -128,112 +172,65 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  z-index: 5;
 }
 
-/* Representación isométrica simplificada del fondo */
-.isometric-environment {
-  position: absolute;
-  inset: 10%;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  transform: rotateX(60deg) rotateZ(-45deg);
-  pointer-events: none;
-  border-radius: 4px;
-}
-
-.screen.env-park .isometric-environment {
-  border-color: rgba(167, 243, 208, 0.2);
-  background: rgba(5, 78, 20, 0.3);
-}
-
-.screen.env-battle .isometric-environment {
-  border-color: rgba(225, 29, 72, 0.3);
-  background: rgba(24, 24, 27, 0.6);
-  box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.8);
-}
-
-.screen.env-court .isometric-environment {
-  border-color: rgba(56, 189, 248, 0.2);
-  background: rgba(20, 83, 45, 0.4);
-}
-
-/* Sprites definidos (estilo Zelda Chibi) */
+/* Transiciones limpias y ágiles */
 .pet-mover, .guest-mover {
   position: relative;
-  z-index: 5;
-  transition: transform 0.6s steps(4);
+  z-index: 6;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
 }
 
 .pet-container {
   position: relative;
   cursor: pointer;
-}
-
-.pet-sprite {
-  width: 76px;
-  height: 76px;
-  image-rendering: pixelated;
-  animation: floatIdle 2s steps(4) infinite;
-  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.6));
-}
-
-.guest-mover {
-  position: absolute;
-  right: 20%;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 6;
+}
+
+.pet-sprite {
+  width: 74px;
+  height: 74px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.75));
+  transition: transform 0.25s ease;
+}
+
+.pet-sprite.face-left { transform: scaleX(-1); }
+
+.guest-mover {
+  position: absolute;
+  right: 22%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .guest-fx {
   position: absolute;
   top: -18px;
-  font-size: 1.1rem;
+  font-size: 0.95rem;
   font-weight: bold;
-  white-space: pointer-events: none;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px #000;
 }
 
-/* Animaciones Sociales */
-.playfield.scene-pair .pet-mover { transform: translateX(-24px) !important; }
-.playfield.scene-pair .guest-mover { transform: translateX(24px); }
+/* Posiciones de encuentro social limpias */
+.playfield.scene-pair .pet-mover { transform: translateX(-22px); }
+.playfield.scene-pair .guest-mover { transform: translateX(-14px); }
 
-.playfield.scene-pair .pet-sprite,
-.playfield.scene-pair .guest-mover .pet-sprite {
-  animation: loveDance 0.5s steps(2) infinite;
-  filter: drop-shadow(0 0 10px #f472b6);
-}
+.playfield.scene-battle .pet-mover { transform: translateX(-28px); }
+.playfield.scene-battle .guest-mover { transform: translateX(-18px); }
 
-.playfield.scene-battle .pet-mover { transform: translateX(-30px) !important; }
-.playfield.scene-battle .guest-mover { transform: translateX(30px); }
+.playfield.scene-play .pet-mover { transform: translateX(-24px); }
+.playfield.scene-play .guest-mover { transform: translateX(-12px); }
 
-.playfield.scene-battle .pet-sprite {
-  animation: clashLeft 0.3s steps(2) infinite;
-  filter: drop-shadow(0 0 10px #ef4444);
-}
-.playfield.scene-battle .guest-mover .pet-sprite {
-  animation: clashRight 0.3s steps(2) infinite;
-  filter: drop-shadow(0 0 10px #f59e0b);
-}
-
-.playfield.scene-play .pet-mover { transform: translateX(-20px) !important; }
-.playfield.scene-play .guest-mover { transform: translateX(20px); }
-
-.playfield.scene-play .pet-sprite,
-.playfield.scene-play .guest-mover .pet-sprite {
-  animation: playJump 0.4s steps(2) infinite;
-  filter: drop-shadow(0 0 10px #38bdf8);
-}
-
-@keyframes floatIdle { 0%, 100% { margin-top: 0px; } 50% { margin-top: -5px; } }
-@keyframes loveDance { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-7px) scale(1.08); } }
-@keyframes clashLeft { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(20px); } }
-@keyframes clashRight { 0%, 100% { transform: scaleX(-1) translateX(0); } 50% { transform: scaleX(-1) translateX(20px); } }
-@keyframes playJump { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
-
-/* Controles Base */
-.hud-bottom { width: 100%; z-index: 5; }
+.hud-bottom { width: 100%; z-index: 10; }
 .xp-bar-bg { width: 100%; height: 4px; background: #1e293b; }
-.xp-bar-fill { height: 100%; background: var(--pixel-cyan); transition: width 0.3s steps(5); }
+.xp-bar-fill { height: 100%; background: var(--pixel-cyan); transition: width 0.25s ease; }
 
 .controls { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 12px; }
 .btn-action { background: #1e293b; color: var(--text-main); border: 1px solid #334155; border-radius: 6px; padding: 8px; font-family: inherit; font-size: 0.75rem; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
@@ -246,8 +243,7 @@ body {
 progress { flex: 1; height: 8px; accent-color: var(--pixel-cyan); }
 .event-log { margin-top: 8px; padding-top: 6px; border-top: 1px dashed #2a3244; color: var(--pixel-cyan); font-size: 0.72rem; }
 
-/* Modales */
-.radar-alert { position: absolute; top: -22px; left: 50%; transform: translateX(-50%); background: var(--pixel-gold); color: #05070d; border: 2px solid #fff; border-radius: 4px; font-weight: bold; font-size: 0.85rem; padding: 1px 7px; cursor: pointer; z-index: 20; }
+.radar-alert { position: absolute; top: -20px; left: 50%; transform: translateX(-50%); background: var(--pixel-gold); color: #05070d; border: 2px solid #fff; border-radius: 4px; font-weight: bold; font-size: 0.85rem; padding: 1px 7px; cursor: pointer; z-index: 20; }
 .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8); display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
 .modal-backdrop.active { display: flex; }
 .modal-panel { background: var(--casing-bg); border: 2px solid var(--pixel-cyan); border-radius: 10px; padding: 14px; width: 100%; max-width: 340px; }
