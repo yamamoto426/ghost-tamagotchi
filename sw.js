@@ -1,4 +1,4 @@
-const CACHE_NAME = 'colombia-monster-v4-offline';
+const CACHE_NAME = 'monster-co-v1797176356';
 const ASSETS = [
   './',
   './index.html',

@@ -38,8 +38,6 @@ const dom = {
   barHunger: document.getElementById('bar-hunger'),
   barXp: document.getElementById('bar-xp'),
   eventLog: document.getElementById('event-log'),
-  selectMood: document.getElementById('select-mood'),
-  selectSkin: document.getElementById('select-skin')
 };
 
 function saveState() {
@@ -80,7 +78,23 @@ function gainXP(amount) {
   }
 }
 
+
+function syncAutoMood(forceHappy = false) {
+  if (state.health < 35) {
+    state.mood = 'enfermo';
+  } else if (state.hunger < 25) {
+    state.mood = 'furioso';
+  } else if (state.hunger < 50 || state.health < 60) {
+    state.mood = 'triste';
+  } else if (forceHappy || (state.hunger >= 80 && state.health >= 80)) {
+    state.mood = 'feliz';
+  } else {
+    state.mood = 'normal';
+  }
+}
+
 function updateUI() {
+  syncAutoMood();
   const sp = MonsterCatalog.SPECIES_LIST.find(s => s.id === state.species) || MonsterCatalog.SPECIES_LIST[0];
   const rar = MonsterCatalog.RARITIES[state.rarity] || MonsterCatalog.RARITIES.madera;
 
@@ -101,16 +115,13 @@ function updateUI() {
   dom.barXp.value = state.xp;
   dom.xpBar.style.width = `${Math.min(100, (state.xp / maxXp) * 100)}%`;
 
-  dom.selectMood.value = state.mood;
-  dom.selectSkin.value = state.skin;
-
   // Renderizado dinámico del Monster pixel art definido
   dom.sprite.src = MonsterCatalog.buildMonsterSVG(
     state.species,
     state.rarity,
     state.stage,
     state.mood,
-    state.skin
+    'clasica'
   );
 
   dom.sprite.className = `pet-sprite mood-${state.mood}`;
@@ -176,20 +187,37 @@ document.getElementById('btn-heal').addEventListener('click', () => {
   updateUI(); saveState();
 });
 
-// Selectores de Estado Emocional y Skin
-dom.selectMood.addEventListener('change', (e) => {
-  state.mood = e.target.value;
-  if (window.sfx) sfx.click();
-  logEvent(`Estado cambiado a: ${state.mood.toUpperCase()}`);
-  updateUI(); saveState();
-});
+// Acciones directas: Acariciar y Entrenar
+const btnPet = document.getElementById('btn-pet');
+if (btnPet) {
+  btnPet.addEventListener('click', () => {
+    if (window.sfx) sfx.click();
+    state.xp += 10;
+    state.coins += 2;
+    syncAutoMood(true);
+    showFX('❤️ +10 XP');
+    logEvent('¡Caricia recibida! Tu Monster está feliz (+10 XP, +2 monedas).');
+    updateUI(); saveState();
+  });
+}
 
-dom.selectSkin.addEventListener('change', (e) => {
-  state.skin = e.target.value;
-  if (window.sfx) sfx.click();
-  logEvent(`Skin equipada: ${state.skin.toUpperCase()}`);
-  updateUI(); saveState();
-});
+const btnTrain = document.getElementById('btn-train');
+if (btnTrain) {
+  btnTrain.addEventListener('click', () => {
+    if (state.hunger < 20 || state.health < 30) {
+      logEvent('⚠️ Está muy cansado o hambriento para entrenar. ¡Aliméntalo primero!');
+      showFX('⚠️ SIN ENERGÍA');
+      return;
+    }
+    if (window.sfx) sfx.click();
+    state.hunger = Math.max(0, state.hunger - 12);
+    state.xp += 25;
+    syncAutoMood();
+    showFX('⚔️ +25 XP');
+    logEvent('¡Entrenamiento completado! +25 XP de evolución (-12% Saciedad).');
+    updateUI(); saveState();
+  });
+}
 
 // Tocar al Monster (nunca se enfurece)
 dom.petContainer.addEventListener('click', () => {
@@ -240,7 +268,7 @@ function renderDexModal() {
     const isUnlocked = state.unlocked.includes(key);
     const isEquipped = state.species === sp.id && state.rarity === rar.id;
     const totalCost = sp.price + rar.price;
-    const thumbSrc = MonsterCatalog.buildMonsterSVG(sp.id, rar.id, 1, 'normal', state.skin);
+    const thumbSrc = MonsterCatalog.buildMonsterSVG(sp.id, rar.id, 1, 'normal', 'clasica');
 
     const tr = document.createElement('tr');
     tr.innerHTML = `
@@ -439,6 +467,9 @@ updateUI();
 setInterval(patrolStep, 2300);
 setInterval(() => {
   state.hunger = Math.max(0, state.hunger - 1);
-  if (state.hunger < 25 && state.mood === 'normal') state.mood = 'triste';
-  updateUI(); saveState();
+  if (state.hunger === 0) {
+    state.health = Math.max(0, state.health - 2);
+  }
+  syncAutoMood();
+  updateUI();
 }, 9000);
