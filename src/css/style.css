@@ -285,3 +285,64 @@ progress { flex: 1; height: 8px; accent-color: var(--pixel-cyan); }
 @keyframes shakeAngry { 0% { margin-left: -3px; } 50% { margin-left: 3px; } 100% { margin-left: 0px; } }
 @keyframes fxFloatUp { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-14px); } }
 @keyframes bounceAlert { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -4px); } }
+
+/* --- Animaciones de Encuentro Social en Pantalla --- */
+.guest-mover {
+  position: absolute;
+  right: 22%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 8;
+  transition: transform 0.5s steps(4);
+}
+
+.guest-fx {
+  position: absolute;
+  top: -16px;
+  font-size: 1rem;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.playfield.scene-active .pet-mover {
+  transform: translateX(-42px) !important;
+}
+
+.playfield.scene-pair .pet-sprite,
+.playfield.scene-pair .guest-mover .pet-sprite {
+  animation: loveDance 0.5s steps(2) infinite;
+  filter: drop-shadow(0 0 8px #f472b6);
+}
+
+.playfield.scene-battle .pet-sprite {
+  animation: clashLeft 0.3s steps(2) infinite;
+}
+.playfield.scene-battle .guest-mover .pet-sprite {
+  animation: clashRight 0.3s steps(2) infinite;
+}
+
+.playfield.scene-play .pet-sprite,
+.playfield.scene-play .guest-mover .pet-sprite {
+  animation: playJump 0.4s steps(2) infinite;
+}
+
+@keyframes loveDance {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-6px) scale(1.06); }
+}
+
+@keyframes clashLeft {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(18px); }
+}
+
+@keyframes clashRight {
+  0%, 100% { transform: scaleX(-1) translateX(0); }
+  50% { transform: scaleX(-1) translateX(18px); }
+}
+
+@keyframes playJump {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}

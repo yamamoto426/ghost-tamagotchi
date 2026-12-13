@@ -29,12 +29,19 @@
         </div>
 
         <div class="playfield" id="playfield">
+          <!-- Tu Mascota -->
           <div class="pet-mover" id="pet-mover">
             <div class="pet-container" id="pet-container">
-              <button type="button" class="radar-alert" id="radar-alert" style="display: none;" title="¡Mascota cerca! Toca para ver">!</button>
-              <img src="assets/ghost-stage1.svg" alt="Fantasma Pixel Art" class="pet-sprite" id="pet-sprite">
+              <button type="button" class="radar-alert" id="radar-alert" style="display: none;" title="¡Mascota cerca!">!</button>
+              <img src="assets/ghost-stage1.svg" alt="Tu Fantasma" class="pet-sprite" id="pet-sprite">
               <div class="fx-layer" id="fx-layer"></div>
             </div>
+          </div>
+
+          <!-- Mascota Visitante (aparece durante interacciones sociales) -->
+          <div class="guest-mover" id="guest-mover" style="display: none;">
+            <img src="assets/ghost-stage1.svg" alt="Visitante" class="pet-sprite face-left" id="guest-sprite">
+            <div class="guest-fx" id="guest-fx"></div>
           </div>
         </div>
 
@@ -47,38 +54,28 @@
     </section>
 
     <section class="controls">
-      <button type="button" class="btn-action" id="btn-feed">
-        <span>🍖</span><span>ALIMENTAR</span>
-      </button>
-      <button type="button" class="btn-action" id="btn-heal">
-        <span>💊</span><span>CURAR</span>
-      </button>
-      <button type="button" class="btn-action" id="btn-social">
-        <span>📡</span><span>SOCIAL</span>
-      </button>
-      <button type="button" class="btn-action btn-secondary" id="btn-reset">
-        <span>🔄</span><span>REINICIAR</span>
-      </button>
+      <button type="button" class="btn-action" id="btn-feed"><span>🍖</span><span>ALIMENTAR</span></button>
+      <button type="button" class="btn-action" id="btn-heal"><span>💊</span><span>CURAR</span></button>
+      <button type="button" class="btn-action" id="btn-social"><span>📡</span><span>SOCIAL</span></button>
+      <button type="button" class="btn-action btn-secondary" id="btn-reset"><span>🔄</span><span>REINICIAR</span></button>
     </section>
 
+    <!-- Modal Menú Social -->
     <section class="modal-backdrop" id="social-backdrop">
       <div class="modal-panel">
         <div class="modal-header">
           <span>RADAR SOCIAL // ID: <strong id="my-peer-id">---</strong></span>
           <button type="button" class="btn-close-modal" id="btn-close-social">✕</button>
         </div>
-
         <div class="social-tabs">
           <button type="button" class="tab-btn active" data-tab="nearby">CERCANOS</button>
           <button type="button" class="tab-btn" data-tab="code">CÓDIGO</button>
         </div>
-
         <div class="tab-content" id="tab-nearby">
           <div id="nearby-list" class="nearby-list">
             <p class="empty-msg">Escaneando radar de proximidad...</p>
           </div>
         </div>
-
         <div class="tab-content" id="tab-code" style="display: none;">
           <div class="code-box">
             <label>Ingresar código de amigo:</label>
@@ -91,11 +88,10 @@
       </div>
     </section>
 
+    <!-- Modal Autorización -->
     <section class="modal-backdrop" id="auth-backdrop">
       <div class="modal-panel auth-panel">
-        <div class="modal-header">
-          <span>⚠️ SOLICITUD ENTRANTE</span>
-        </div>
+        <div class="modal-header"><span>⚠️ SOLICITUD ENTRANTE</span></div>
         <div class="auth-body" id="auth-body"></div>
         <div class="auth-actions">
           <button type="button" class="btn-action btn-accept" id="btn-auth-accept">✓ AUTORIZAR</button>
@@ -105,18 +101,9 @@
     </section>
 
     <footer class="telemetry-panel">
-      <div class="stat-row">
-        <label>Salud</label>
-        <progress id="bar-health" value="100" max="100"></progress>
-      </div>
-      <div class="stat-row">
-        <label>Saciedad</label>
-        <progress id="bar-hunger" value="100" max="100"></progress>
-      </div>
-      <div class="stat-row">
-        <label>Evolución</label>
-        <progress id="bar-xp" value="0" max="100"></progress>
-      </div>
+      <div class="stat-row"><label>Salud</label><progress id="bar-health" value="100" max="100"></progress></div>
+      <div class="stat-row"><label>Saciedad</label><progress id="bar-hunger" value="100" max="100"></progress></div>
+      <div class="stat-row"><label>Evolución</label><progress id="bar-xp" value="0" max="100"></progress></div>
       <p class="event-log" id="event-log">&gt; Radar social v3.0 activo.</p>
     </footer>
   </main>

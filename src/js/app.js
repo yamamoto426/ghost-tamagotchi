@@ -251,3 +251,37 @@ setInterval(() => {
   updateUI(); saveState();
 }, 8000);
 logEvent('Radar social v3.0 activo.');
+
+// --- Escena Visual de Interacción Social (5 segundos en pantalla) ---
+function playSocialScene(otherPet, mode) {
+  const guestMover = document.getElementById('guest-mover');
+  const guestSprite = document.getElementById('guest-sprite');
+  const guestFx = document.getElementById('guest-fx');
+
+  const stageSprites = {
+    1: 'assets/ghost-stage1.svg',
+    2: 'assets/ghost-stage2-monster.svg',
+    3: 'assets/ghost-stage3-titan.svg'
+  };
+  guestSprite.src = stageSprites[otherPet.stage] || stageSprites[1];
+  guestMover.style.display = 'flex';
+
+  const modeClass = mode === 'PAIR' ? 'scene-pair' : (mode === 'BATTLE' ? 'scene-battle' : 'scene-play');
+  const modeIcon = mode === 'PAIR' ? '❤️💕❤️' : (mode === 'BATTLE' ? '⚔️💥⚡' : '🎮✨⚽');
+
+  dom.playfield.classList.add('scene-active', modeClass);
+  guestFx.textContent = modeIcon;
+
+  setTimeout(() => {
+    dom.playfield.classList.remove('scene-active', 'scene-pair', 'scene-battle', 'scene-play');
+    guestMover.style.display = 'none';
+    guestFx.textContent = '';
+  }, 5000);
+}
+
+// Conectar escena visual al motor social existente
+const originalExecute = socialEngine.executeInteraction.bind(socialEngine);
+socialEngine.executeInteraction = function(otherPet, mode) {
+  playSocialScene(otherPet, mode);
+  originalExecute(otherPet, mode);
+};
