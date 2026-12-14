@@ -1,4 +1,4 @@
-const CACHE_NAME = 'monster-co-v1797213746';
+const CACHE_NAME = 'monster-co-v1797214032';
 const ASSETS = [
   './',
   './index.html',

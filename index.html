@@ -526,6 +526,7 @@
   <script src="src/js/app.js"></script>
 
 
+
 <script id="full-game-fix">
 (function() {
   const scp = String.fromCodePoint;
@@ -556,7 +557,28 @@
     { id: 'pitbull',   name: 'Pitbull',      region: 'Pacifica' }
   ];
 
-  // 1. Motor de sonido retro 8-bit
+  // Estado local sincronizado con state global si existe
+  const localStats = {
+    hp: 100,
+    hunger: 100,
+    xp: 0,
+    stage: 1,
+    coins: 150
+  };
+
+  function getStats() {
+    if (typeof state !== 'undefined') {
+      if (typeof state.hp !== 'number') state.hp = localStats.hp;
+      if (typeof state.hunger !== 'number') state.hunger = localStats.hunger;
+      if (typeof state.xp !== 'number') state.xp = localStats.xp;
+      if (typeof state.stage !== 'number') state.stage = localStats.stage;
+      if (typeof state.coins !== 'number') state.coins = localStats.coins;
+      return state;
+    }
+    return localStats;
+  }
+
+  // Motor de sonido retro 8-bit
   let audioCtx = null;
   let soundOn = true;
 
@@ -683,8 +705,74 @@
     return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
   }
 
+  function updateStatBarsUI() {
+    const st = getStats();
+    const hpVal = Math.max(0, Math.min(100, Math.round(st.hp)));
+    const fdVal = Math.max(0, Math.min(100, Math.round(st.hunger)));
+    const xpVal = Math.max(0, Math.min(100, Math.round(st.xp)));
+
+    // 1. Actualizar textos HP: y FD: en la pantalla
+    const allEls = document.querySelectorAll('div, span');
+    for (const el of allEls) {
+      if (el.children.length > 0) continue;
+      const t = el.textContent.trim();
+      if (t.startsWith('HP:')) {
+        el.textContent = 'HP:' + hpVal + '%';
+      } else if (t.startsWith('FD:')) {
+        el.textContent = 'FD:' + fdVal + '%';
+      } else if (t.startsWith('FASE ')) {
+        const names = ['CRIA', 'JUVENIL', 'ADULTO', 'APEX'];
+        const idx = Math.min(3, Math.max(0, (st.stage || 1) - 1));
+        el.textContent = 'FASE ' + (idx + 1) + ': ' + names[idx];
+      }
+    }
+
+    // 2. Actualizar directamente las barras de progreso por fila (Salud, Saciedad, Evolucion)
+    const rows = document.querySelectorAll('div');
+    rows.forEach(row => {
+      const txt = row.textContent.trim();
+      if (row.children.length >= 2 && row.children.length <= 4) {
+        if (txt.startsWith('Salud')) {
+          const fill = row.querySelector('div > div') || row.lastElementChild.firstElementChild;
+          if (fill) {
+            fill.style.width = hpVal + '%';
+            fill.style.transition = 'width 0.3s ease';
+          }
+        } else if (txt.startsWith('Saciedad')) {
+          const fill = row.querySelector('div > div') || row.lastElementChild.firstElementChild;
+          if (fill) {
+            fill.style.width = fdVal + '%';
+            fill.style.transition = 'width 0.3s ease';
+          }
+        } else if (txt.startsWith('Evoluci')) {
+          const fill = row.querySelector('div > div') || row.lastElementChild.firstElementChild;
+          if (fill) {
+            fill.style.width = xpVal + '%';
+            fill.style.transition = 'width 0.3s ease';
+          }
+        }
+      }
+    });
+
+    // 3. Respaldo por IDs conocidos en el DOM
+    const mapIds = [
+      [['bar-hp', 'health-bar', 'salud-bar', 'stat-hp'], hpVal],
+      [['bar-hunger', 'hunger-bar', 'saciedad-bar', 'food-bar', 'stat-hunger'], fdVal],
+      [['bar-xp', 'xp-bar', 'evolucion-bar', 'evo-bar', 'stat-xp'], xpVal]
+    ];
+    for (const [ids, val] of mapIds) {
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (el) {
+          el.style.width = val + '%';
+          el.style.transition = 'width 0.3s ease';
+        }
+      }
+    }
+  }
+
   function syncVisualOnly() {
-    const st = (typeof state !== 'undefined') ? state : { species: 'leopardo', stage: 1, rarity: 'madera' };
+    const st = getStats();
     const spKey = (st.species || 'leopardo').toLowerCase();
     const petImg = document.getElementById('pet-sprite');
     if (petImg) {
@@ -720,6 +808,25 @@
         break;
       }
     }
+
+    updateStatBarsUI();
+  }
+
+  function addExperience(amount) {
+    const st = getStats();
+    st.xp = (st.xp || 0) + amount;
+    if (st.xp >= 100) {
+      if ((st.stage || 1) < 4) {
+        st.stage = (st.stage || 1) + 1;
+        st.xp = st.xp - 100;
+        playTone('heal');
+        writeTerminalLog('EVOLUCION! Subio a FASE ' + st.stage + '!');
+      } else {
+        st.xp = 100;
+      }
+    }
+    if (typeof saveState === 'function') saveState();
+    syncVisualOnly();
   }
 
   function animatePetBounce() {
@@ -769,8 +876,9 @@
 
   function showMonsterdex() {
     playTone('love');
-    const currentSp = (typeof state !== 'undefined' && state.species) ? state.species.toLowerCase() : 'leopardo';
-    const currentRar = (typeof state !== 'undefined' && state.rarity) ? state.rarity : 'Madera';
+    const st = getStats();
+    const currentSp = (st.species || 'leopardo').toLowerCase();
+    const currentRar = st.rarity || 'Madera';
 
     const cards = SPECIES_LIST.map(item => {
       const svgUri = buildSVG(item.id, 2, currentRar);
@@ -794,10 +902,8 @@
     document.querySelectorAll('[data-select-sp]').forEach(btn => {
       btn.onclick = () => {
         const sp = btn.getAttribute('data-select-sp');
-        if (typeof state !== 'undefined') {
-          state.species = sp;
-          if (typeof saveState === 'function') saveState();
-        }
+        st.species = sp;
+        if (typeof saveState === 'function') saveState();
         syncVisualOnly();
         playTone('heal');
         writeTerminalLog('Especie cambiada a ' + sp.toUpperCase() + '!');
@@ -824,15 +930,10 @@
 
     const runBattle = (label) => {
       playTone('train');
-      if (typeof state !== 'undefined') {
-        state.xp = (state.xp || 0) + 40;
-        if (state.xp >= 100 && (state.stage || 1) < 4) {
-          state.stage = (state.stage || 1) + 1;
-          state.xp = 0;
-        }
-        if (typeof saveState === 'function') saveState();
-      }
-      syncVisualOnly();
+      const st = getStats();
+      st.hunger = Math.max(0, (st.hunger || 100) - 10);
+      st.hp = Math.max(10, (st.hp || 100) - 8);
+      addExperience(40);
       animatePetBounce();
       writeTerminalLog(label + ' Victoria! +40 XP.');
       document.getElementById('monster-custom-modal').style.display = 'none';
@@ -873,6 +974,7 @@
 
       btn.addEventListener('click', () => {
         const txt = (btn.id + ' ' + btn.textContent + ' ' + (btn.title || '')).toLowerCase();
+        const st = getStats();
 
         if (txt.includes('monsterdex') || txt.includes('dex')) {
           showMonsterdex();
@@ -887,25 +989,28 @@
 
         if (txt.includes('love') || txt.includes('caricia') || txt.includes('play') || txt.includes('jugar') || btn.textContent.includes(scp(0x2764))) {
           playTone('love');
-          if (typeof state !== 'undefined') { state.xp = (state.xp || 0) + 15; }
           writeTerminalLog('Caricia enviada! +15 XP de vinculo.');
+          addExperience(15);
         } else if (txt.includes('train') || txt.includes('entren') || txt.includes('duel') || btn.textContent.includes(scp(0x2694))) {
           playTone('train');
-          if (typeof state !== 'undefined') { state.xp = (state.xp || 0) + 25; }
-          writeTerminalLog('Entrenamiento completado! +25 XP.');
+          st.hunger = Math.max(0, (st.hunger || 100) - 12);
+          st.hp = Math.max(10, (st.hp || 100) - 5);
+          writeTerminalLog('Entrenamiento completado! +25 XP (-12% Saciedad).');
+          addExperience(25);
         } else if (txt.includes('feed') || txt.includes('comer') || txt.includes('alim') || btn.textContent.includes(scp(0x1F357))) {
           playTone('feed');
-          if (typeof state !== 'undefined') { state.hunger = Math.min(100, (state.hunger || 80) + 20); state.xp = (state.xp || 0) + 10; }
-          writeTerminalLog('Alimentado! Saciedad al maximo (+10 XP).');
+          st.hunger = Math.min(100, (st.hunger || 80) + 25);
+          writeTerminalLog('Alimentado! Saciedad ' + Math.round(st.hunger) + '% (+10 XP).');
+          addExperience(10);
         } else if (txt.includes('heal') || txt.includes('curar') || txt.includes('med') || btn.textContent.includes(scp(0x1F48A))) {
           playTone('heal');
-          if (typeof state !== 'undefined') { state.hp = Math.min(100, (state.hp || 80) + 25); }
-          writeTerminalLog('Salud restaurada al 100%!');
+          st.hp = Math.min(100, (st.hp || 80) + 30);
+          writeTerminalLog('Salud restaurada al ' + Math.round(st.hp) + '%!');
+          syncVisualOnly();
         } else {
           playTone('click');
+          syncVisualOnly();
         }
-
-        syncVisualOnly();
       });
     });
 
@@ -916,10 +1021,21 @@
       petContainer.addEventListener('click', () => {
         playTone('love');
         animatePetBounce();
-        writeTerminalLog('Tu Monster saluda feliz!');
+        writeTerminalLog('Tu Monster saluda feliz! (+5 XP)');
+        addExperience(5);
       });
     }
   }
+
+  // Degaste natural suave cada 30 segundos para que las barras bajen y puedas alimentar/curar
+  setInterval(() => {
+    const st = getStats();
+    st.hunger = Math.max(0, (st.hunger || 100) - 1);
+    if (st.hunger < 25) {
+      st.hp = Math.max(5, (st.hp || 100) - 1);
+    }
+    updateStatBarsUI();
+  }, 30000);
 
   window.addEventListener('load', () => {
     syncVisualOnly();
