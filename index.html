@@ -1,1052 +1,119 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#0f131c">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Colombia Monster Tamagotchi v4.0</title>
-  <link rel="manifest" href="manifest.json">
-  <link rel="icon" href="assets/icon-192.svg">
-  <link rel="stylesheet" href="src/css/style.css">
-
-<style id="game-feel-styles">
-  @keyframes petIdle {
-    0%, 100% { transform: translateY(0) scale(1, 1); }
-    50% { transform: translateY(-3px) scale(1.02, 0.98); }
-  }
-  @keyframes petBounce {
-    0%, 100% { transform: translateY(0) scale(1, 1); }
-    35% { transform: translateY(-16px) scale(0.94, 1.08); }
-    70% { transform: translateY(2px) scale(1.06, 0.94); }
-  }
-  @keyframes petLunge {
-    0%, 100% { transform: translateX(0) rotate(0deg); }
-    30% { transform: translateX(-8px) rotate(-6deg); }
-    60% { transform: translateX(22px) rotate(8deg) scale(1.1); }
-  }
-  @keyframes petEvolve {
-    0% { filter: brightness(1); transform: scale(1); }
-    40% { filter: brightness(2.6) drop-shadow(0 0 14px #facc15); transform: scale(1.22); }
-    100% { filter: brightness(1); transform: scale(1); }
-  }
-  @keyframes screenShake {
-    0%, 100% { transform: translate(0, 0); }
-    20% { transform: translate(-4px, 2px); }
-    40% { transform: translate(4px, -2px); }
-    60% { transform: translate(-3px, -1px); }
-    80% { transform: translate(3px, 1px); }
-  }
-  #pet-container img, #guest-sprite {
-    animation: petIdle 2.1s ease-in-out infinite;
-    transform-origin: bottom center;
-  }
-  .anim-bounce { animation: petBounce 0.55s ease !important; }
-  .anim-lunge { animation: petLunge 0.45s cubic-bezier(0.22, 1, 0.36, 1) !important; }
-  .anim-evolve { animation: petEvolve 0.9s ease-out !important; }
-  .screen-shake { animation: screenShake 0.35s ease !important; }
-</style>
-
-<style id="joystick-neon-styles">
-  .joystick-pad {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 14px;
-    padding: 14px 10px;
-    background: rgba(15, 23, 42, 0.85);
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    margin-bottom: 10px;
-  }
-  .joystick-ring {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 16px;
-  }
-  .joystick-sub {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    width: 100%;
-  }
-  .joy-btn {
-    width: 58px;
-    height: 58px;
-    border-radius: 50%;
-    border: 2.5px solid rgba(255, 255, 255, 0.2);
-    background: radial-gradient(circle at 30% 30%, #1e293b, #0f172a);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    cursor: pointer;
-    transition: transform 0.1s ease, box-shadow 0.2s ease;
-    outline: none;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .joy-btn:active {
-    transform: translateY(4px) scale(0.93);
-  }
-  .joy-icon {
-    font-size: 1.45rem;
-    pointer-events: none;
-  }
-  .joy-pet {
-    border-color: #06b6d4;
-    box-shadow: 0 0 14px rgba(6, 182, 212, 0.45), inset 0 0 8px rgba(6, 182, 212, 0.25);
-  }
-  .joy-pet:active {
-    box-shadow: 0 0 6px rgba(6, 182, 212, 0.9);
-  }
-  .joy-train {
-    border-color: #f97316;
-    box-shadow: 0 0 14px rgba(249, 115, 22, 0.45), inset 0 0 8px rgba(249, 115, 22, 0.25);
-  }
-  .joy-train:active {
-    box-shadow: 0 0 6px rgba(249, 115, 22, 0.9);
-  }
-  .joy-feed {
-    border-color: #10b981;
-    box-shadow: 0 0 14px rgba(16, 185, 129, 0.45), inset 0 0 8px rgba(16, 185, 129, 0.25);
-  }
-  .joy-feed:active {
-    box-shadow: 0 0 6px rgba(16, 185, 129, 0.9);
-  }
-  .joy-heal {
-    border-color: #3b82f6;
-    box-shadow: 0 0 14px rgba(59, 130, 246, 0.45), inset 0 0 8px rgba(59, 130, 246, 0.25);
-  }
-  .joy-heal:active {
-    box-shadow: 0 0 6px rgba(59, 130, 246, 0.9);
-  }
-</style>
-<style id="colombia-biomes-styles">
-  .screen, #screen {
-    position: relative;
-    transition: background 0.8s ease, box-shadow 0.8s ease;
-    overflow: hidden;
-  }
-  #biome-badge {
-    position: absolute;
-    bottom: 6px;
-    right: 8px;
-    font-size: 0.58rem;
-    font-weight: bold;
-    letter-spacing: 0.5px;
-    padding: 2px 6px;
-    border-radius: 4px;
-    background: rgba(15, 23, 42, 0.68);
-    color: #e2e8f0;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    pointer-events: none;
-    z-index: 5;
-    text-transform: uppercase;
-  }
-  .biome-andina {
-    background: linear-gradient(180deg, #1e3a5f 0%, #3b6998 54%, #2d4a3e 55%, #1e352f 100%) !important;
-  }
-  .biome-andina.night, .night .biome-andina {
-    background: linear-gradient(180deg, #09111e 0%, #16263e 54%, #11221d 55%, #0a1411 100%) !important;
-  }
-  .biome-caribe {
-    background: linear-gradient(180deg, #0284c7 0%, #38bdf8 46%, #0d9488 47%, #0d9488 56%, #d97706 57%, #b45309 100%) !important;
-  }
-  .biome-caribe.night, .night .biome-caribe {
-    background: linear-gradient(180deg, #08182b 0%, #0f2942 46%, #06373a 47%, #06373a 56%, #452709 57%, #291705 100%) !important;
-  }
-  .biome-pacifica {
-    background: linear-gradient(180deg, #065f46 0%, #10b981 54%, #14532d 55%, #052e16 100%) !important;
-  }
-  .biome-pacifica.night, .night .biome-pacifica {
-    background: linear-gradient(180deg, #031f17 0%, #063729 54%, #071e10 55%, #020f08 100%) !important;
-  }
-  .biome-amazonia {
-    background: linear-gradient(180deg, #14532d 0%, #166534 54%, #3f2e21 55%, #271c14 100%) !important;
-  }
-  .biome-amazonia.night, .night .biome-amazonia {
-    background: linear-gradient(180deg, #061c0f 0%, #0b2917 54%, #1c130d 55%, #0f0a07 100%) !important;
-  }
-  .biome-llanos {
-    background: linear-gradient(180deg, #ea580c 0%, #f59e0b 54%, #65a30d 55%, #3f6212 100%) !important;
-  }
-  .biome-llanos.night, .night .biome-llanos {
-    background: linear-gradient(180deg, #271005 0%, #422006 54%, #1a2e05 55%, #0f1a03 100%) !important;
-  }
-</style>
-<style id="pseudo-3d-styles">
-  #pet-mover {
-    perspective: 420px;
-    transform-style: preserve-3d;
-  }
-
-  #pet-container {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-end;
-    transform-style: preserve-3d;
-  }
-
-  #pet-3d-shadow {
-    width: 54px;
-    height: 14px;
-    background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0.22) 55%, transparent 75%);
-    border-radius: 50%;
-    margin-top: -8px;
-    transform: rotateX(68deg);
-    animation: shadow3dPulse 2.4s ease-in-out infinite;
-    pointer-events: none;
-    z-index: 1;
-  }
-
-  #pet-container img {
-    position: relative;
-    z-index: 2;
-    transform-origin: bottom center;
-    transform-style: preserve-3d;
-    filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.45)) drop-shadow(0 -1px 1px rgba(255, 255, 255, 0.22));
-    animation: petFloat3D 2.4s ease-in-out infinite !important;
-  }
-
-  #guest-sprite {
-    transform-origin: bottom center;
-    filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.45));
-    animation: petFloat3D 2.4s ease-in-out infinite !important;
-  }
-
-  @keyframes petFloat3D {
-    0%, 100% {
-      transform: perspective(360px) rotateX(8deg) rotateY(-7deg) translateY(0px) scale(1, 1);
-    }
-    25% {
-      transform: perspective(360px) rotateX(5deg) rotateY(0deg) translateY(-3px) scale(1.02, 0.98);
-    }
-    50% {
-      transform: perspective(360px) rotateX(8deg) rotateY(7deg) translateY(0px) scale(1, 1);
-    }
-    75% {
-      transform: perspective(360px) rotateX(5deg) rotateY(0deg) translateY(-3px) scale(1.02, 0.98);
-    }
-  }
-
-  @keyframes shadow3dPulse {
-    0%, 100% {
-      transform: rotateX(68deg) scale(1);
-      opacity: 0.85;
-    }
-    25%, 75% {
-      transform: rotateX(68deg) scale(0.84);
-      opacity: 0.55;
-    }
-  }
-
-  @keyframes petBounce3D {
-    0%, 100% {
-      transform: perspective(360px) rotateX(8deg) rotateY(0deg) translateY(0) scale(1, 1);
-    }
-    35% {
-      transform: perspective(360px) rotateX(-6deg) rotateY(14deg) translateY(-18px) scale(0.94, 1.08);
-    }
-    70% {
-      transform: perspective(360px) rotateX(14deg) rotateY(-10deg) translateY(2px) scale(1.06, 0.94);
-    }
-  }
-
-  @keyframes petLunge3D {
-    0%, 100% {
-      transform: perspective(360px) rotateX(8deg) rotateY(0deg) translateX(0);
-    }
-    30% {
-      transform: perspective(360px) rotateX(12deg) rotateY(-22deg) translateX(-8px);
-    }
-    60% {
-      transform: perspective(360px) rotateX(4deg) rotateY(24deg) translateX(22px) scale(1.12);
-    }
-  }
-
-  @keyframes petEvolve3D {
-    0% {
-      filter: brightness(1);
-      transform: perspective(360px) rotateY(0deg) scale(1);
-    }
-    50% {
-      filter: brightness(2.5) drop-shadow(0 0 16px #facc15);
-      transform: perspective(360px) rotateY(180deg) translateY(-10px) scale(1.24);
-    }
-    100% {
-      filter: brightness(1);
-      transform: perspective(360px) rotateY(360deg) scale(1);
-    }
-  }
-
-  .anim-bounce { animation: petBounce3D 0.6s ease !important; }
-  .anim-lunge { animation: petLunge3D 0.5s cubic-bezier(0.22, 1, 0.36, 1) !important; }
-  .anim-evolve { animation: petEvolve3D 0.95s ease-out !important; }
-</style>
-<style id="battle-clash-styles">
-  #clash-hud {
-    position: absolute;
-    top: 8px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 86%;
-    background: rgba(15, 23, 42, 0.88);
-    border: 1.5px solid #f97316;
-    border-radius: 8px;
-    padding: 5px 8px;
-    z-index: 20;
-    display: none;
-    flex-direction: column;
-    gap: 4px;
-    box-shadow: 0 0 12px rgba(249, 115, 22, 0.45);
-  }
-  #clash-hud.active {
-    display: flex;
-  }
-  .clash-top {
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.62rem;
-    font-weight: bold;
-    color: #f8fafc;
-    letter-spacing: 0.4px;
-  }
-  .clash-track {
-    width: 100%;
-    height: 10px;
-    background: #dc2626;
-    border-radius: 999px;
-    overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-  }
-  #clash-fill {
-    width: 50%;
-    height: 100%;
-    background: linear-gradient(90deg, #06b6d4, #facc15);
-    transition: width 0.08s linear;
-  }
-  .joy-train.battle-pulse {
-    animation: trainPulse 0.45s infinite alternate !important;
-  }
-  @keyframes trainPulse {
-    from { transform: scale(1); box-shadow: 0 0 14px rgba(249, 115, 22, 0.6); }
-    to { transform: scale(1.12); box-shadow: 0 0 24px rgba(250, 204, 21, 0.95); }
-  }
-</style>
-<style id="stage-progression-styles">
-  .stage-elements {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    z-index: 3;
-    overflow: hidden;
-  }
-
-  .stage-item {
-    position: absolute;
-    bottom: 6%;
-    opacity: 0;
-    transform: translateY(18px) scale(0.85);
-    transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
-    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45));
-  }
-
-  .stage-2 .stage-item.stage-min-2,
-  .stage-3 .stage-item.stage-min-2,
-  .stage-3 .stage-item.stage-min-3,
-  .stage-4 .stage-item.stage-min-2,
-  .stage-4 .stage-item.stage-min-3,
-  .stage-4 .stage-item.stage-min-4 {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-
-  .stage-rock { left: 10%; font-size: 1.55rem; }
-  .stage-flora { right: 12%; font-size: 1.75rem; }
-  .stage-statue { left: 22%; bottom: 26%; font-size: 1.35rem; animation: floatTotem 3s ease-in-out infinite; }
-
-  @keyframes floatTotem {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-5px); }
-  }
-</style>
-<style id="sprite-emergency-fix">
-  /* Evitar icono roto y asegurar tamaño nitido del monstruo */
-  #pet-container img {
-    width: 96px;
-    height: 96px;
-    object-fit: contain;
-    image-rendering: pixelated;
-  }
-  /* Ocultar decoraciones circulares verdes huerfanas si quedaron en el visor */
-  .screen > .sun, .screen > .moon, .sky-orb {
-    opacity: 0.25;
-  }
-</style>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="src/css/style.css?v=4.2" />
 </head>
 <body>
-  <main class="device-casing">
-    <header class="device-header">
-      <div class="header-left">
-        <span class="status-led" id="status-led"></span>
-        <span class="device-title">MONSTER-CO v4.0</span>
-        <span class="offline-badge" id="offline-badge" title="Modo Offline Listo">OFFLINE OK</span>
+  <main class="device-frame">
+    <header class="top-bar">
+      <div class="status-pill">
+        <span class="dot-live"></span>
+        <span>MONSTER-CO v4.0</span>
+        <span class="offline-badge">OFFLINE OK</span>
       </div>
-      <div class="header-right">
-        <span class="coin-badge">🪙 <strong id="hud-coins">150</strong></span>
-        <button type="button" class="btn-icon-control" id="btn-sound" title="Audio">🔊</button>
+      <div class="top-right">
+        <div class="coin-pill">&#x1FA99; <span id="ui-coins">150</span></div>
+        <button id="ui-sound" class="sound-btn" aria-label="Sonido">&#x1F50A;</button>
       </div>
     </header>
 
-    <div class="sub-header">
-      <span class="species-label" id="species-label">LEOPARDO • MADERA</span>
-      <span class="stage-badge" id="stage-label">FASE 1: CRÍA</span>
+    <div class="species-bar">
+      <div id="ui-species" class="species-title">LEOPARDO &#x2022; MADERA</div>
+      <div id="ui-stage" class="stage-badge">FASE 1: CRIA</div>
     </div>
 
-    <section class="screen-bezel">
-    <div class="stage-elements">
-      <div class="stage-item stage-min-2 stage-rock" id="stage-el-2">&#129704;</div>
-      <div class="stage-item stage-min-3 stage-flora" id="stage-el-3">&#127807;</div>
-      <div class="stage-item stage-min-4 stage-statue" id="stage-el-4">&#10024;</div>
-    </div>
-      <div class="screen env-park" id="screen">
-        <div class="hud-top">
-          <span>HP:<strong id="hud-health">100</strong>%</span>
-          <span class="mood-pill" id="hud-mood">NORMAL</span>
-          <span>FD:<strong id="hud-hunger">100</strong>%</span>
+    <section id="screen" class="biome-amazonia stage-1">
+      <div class="hud-top">
+        <span id="hud-hp" class="hud-tag">HP:100%</span>
+        <span id="hud-mood" class="hud-tag">NORMAL</span>
+        <span id="hud-fd" class="hud-tag">FD:85%</span>
+      </div>
+
+      <div id="ui-props" class="scenery-props"></div>
+
+      <div class="arena-stage">
+        <div id="pet-mover">
+          <div id="ui-alert" class="alert-bubble">!</div>
+          <img id="pet-sprite" alt="Tu Monster" />
         </div>
+      </div>
 
-        <div class="playfield" id="playfield">
-          <!-- Ondas / Partículas de conexión social -->
-          <div class="connect-fx-ring" id="connect-fx-ring"></div>
+      <div id="ui-biome" class="biome-pill">AMAZONIA</div>
+    </section>
 
-          <!-- Tu Monster -->
-          <div class="pet-mover" id="pet-mover">
-            <div class="pet-container" id="pet-container">
-              <button type="button" class="radar-alert" id="radar-alert" style="display: none;">!</button>
-              <img src="" alt="Tu Monster" class="pet-sprite" id="pet-sprite">
-              <div class="fx-layer" id="fx-layer"></div>
-            </div>
-          </div>
-
-          <!-- Monster Visitante -->
-          <div class="guest-mover" id="guest-mover" style="display: none;">
-            <img src="" alt="Visitante" class="pet-sprite face-left" id="guest-sprite">
-            <div class="guest-fx" id="guest-fx"></div>
-          </div>
-        </div>
-
-        <div class="hud-bottom">
-          <div class="xp-bar-bg">
-            <div class="xp-bar-fill" id="xp-bar" style="width: 0%;"></div>
-          </div>
-        </div>
+    <section class="controls-box">
+      <div class="action-grid">
+        <button id="btn-love" class="action-btn btn-love" title="Acariciar">&#x2764;&#xFE0F;</button>
+        <button id="btn-train" class="action-btn btn-train" title="Entrenar">&#x2694;&#xFE0F;</button>
+        <button id="btn-feed" class="action-btn btn-feed" title="Alimentar">&#x1F357;</button>
+        <button id="btn-heal" class="action-btn btn-heal" title="Curar">&#x1F48A;</button>
+      </div>
+      <div class="secondary-grid">
+        <button id="btn-dex" class="sec-btn">&#x1F3C6; MONSTERDEX</button>
+        <button id="btn-connect" class="sec-btn">&#x1F4E1; CONECTAR</button>
       </div>
     </section>
 
-    <section class="joystick-pad">
-      <div class="joystick-ring">
-        <button type="button" class="joy-btn joy-pet" id="btn-pet" aria-label="Acariciar" title="Acariciar">
-          <span class="joy-icon">❤️</span>
-        </button>
-        <button type="button" class="joy-btn joy-train" id="btn-train" aria-label="Entrenar" title="Entrenar">
-          <span class="joy-icon">⚔️</span>
-        </button>
-        <button type="button" class="joy-btn joy-feed" id="btn-feed" aria-label="Alimentar" title="Alimentar">
-          <span class="joy-icon">🍗</span>
-        </button>
-        <button type="button" class="joy-btn joy-heal" id="btn-heal" aria-label="Curar" title="Curar">
-          <span class="joy-icon">💊</span>
-        </button>
+    <section class="stats-box">
+      <div class="stat-row">
+        <span>Salud</span>
+        <div class="bar-track"><div id="bar-hp" class="bar-fill"></div></div>
+        <span id="num-hp" class="stat-num">100%</span>
       </div>
-      <div class="joystick-sub">
-        <button type="button" class="btn-action" id="btn-dex"><span>🏆</span><span>MONSTERDEX</span></button>
-        <button type="button" class="btn-action" id="btn-social"><span>📡</span><span>CONECTAR</span></button>
+      <div class="stat-row">
+        <span>Saciedad</span>
+        <div class="bar-track"><div id="bar-hunger" class="bar-fill"></div></div>
+        <span id="num-hunger" class="stat-num">85%</span>
       </div>
+      <div class="stat-row">
+        <span>Evolucion</span>
+        <div class="bar-track"><div id="bar-xp" class="bar-fill"></div></div>
+        <span id="num-xp" class="stat-num">0%</span>
+      </div>
+
+      <div id="ui-log" class="terminal-log">&gt; Sistema Monster-CO listo.</div>
+
+      <footer class="footer-bar">
+        <span>Creado por &#x5C71;&#x672C; (Yamamoto) &#x2022; Colombia Monster</span>
+        <button id="btn-reset" class="reset-link">Reiniciar</button>
+      </footer>
     </section>
-
-    <!-- Modal MonsterDex (Tabla de Personajes, Rarezas y Evoluciones) -->
-    <section class="modal-backdrop" id="dex-backdrop">
-      <div class="modal-panel dex-panel">
-        <div class="modal-header">
-          <span>🏆 MONSTERDEX COLOMBIA</span>
-          <button type="button" class="btn-close-modal" id="btn-close-dex">✕</button>
-        </div>
-
-        <div class="rarity-bar" id="rarity-bar"></div>
-      <div class="rarity-bar" id="stage-bar" style="margin-top:6px; border-top:1px solid #1e293b; padding-top:6px;"></div>
-
-      <div class="dex-table-wrap" style="padding:8px;">
-        <div id="dex-grid" style="display:grid; grid-template-columns:repeat(2, 1fr); gap:10px;"></div>
-      </div>
-    </div>
-  </section>
-
-    <!-- Modal Radar Social -->
-    <section class="modal-backdrop" id="social-backdrop">
-      <div class="modal-panel">
-        <div class="modal-header">
-          <span>RADAR // ID: <strong id="my-peer-id">---</strong></span>
-          <button type="button" class="btn-close-modal" id="btn-close-social">✕</button>
-        </div>
-        <div id="nearby-list" class="nearby-list">
-          <p class="empty-msg">Buscando otros Monster cercanos...</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Modal Autorización -->
-    <section class="modal-backdrop" id="auth-backdrop">
-      <div class="modal-panel auth-panel">
-        <div class="modal-header"><span>📡 CONEXIÓN ENTRANTE</span></div>
-        <div class="auth-body" id="auth-body"></div>
-        <div class="auth-actions">
-          <button type="button" class="btn-action btn-accept" id="btn-auth-accept">✓ CONECTAR</button>
-          <button type="button" class="btn-action btn-reject" id="btn-auth-reject">✕ RECHAZAR</button>
-        </div>
-      </div>
-    </section>
-
-    <footer class="telemetry-panel">
-      <div class="stat-row"><label>Salud</label><progress id="bar-health" value="100" max="100"></progress></div>
-      <div class="stat-row"><label>Saciedad</label><progress id="bar-hunger" value="100" max="100"></progress></div>
-      <div class="stat-row"><label>Evolución</label><progress id="bar-xp" value="0" max="100"></progress></div>
-      <p class="event-log" id="event-log">&gt; Sistema Monster-CO listo.</p>
-      <div class="creator-credits">
-        <span>Creado por <strong>山本 (Yamamoto)</strong> • Edición Colombia Monster</span>
-        <button type="button" class="btn-reset-link" id="btn-reset">Reiniciar</button>
-      </div>
-    </footer>
   </main>
 
-  <script src="src/js/sound.js"></script>
-  <script src="src/js/monsters.js"></script>
-  <script src="src/js/social.js"></script>
-  <script src="src/js/app.js"></script>
-
-
-
-
-<script id="full-game-fix">
-(function() {
-  const scp = String.fromCodePoint;
-  const BULLET = scp(0x2022);
-  const BIOMES = {
-    oso:      { id: 'andina',   label: 'ANDINA',   icons: [scp(0x1FAA8), scp(0x1F3D4), scp(0x1F985)] },
-    condor:   { id: 'andina',   label: 'ANDINA',   icons: [scp(0x1FAA8), scp(0x1F3D4), scp(0x1F985)] },
-    pinscher: { id: 'andina',   label: 'ANDINA',   icons: [scp(0x1FAA8), scp(0x1F3D4), scp(0x1F985)] },
-    guacamaya:{ id: 'caribe',   label: 'CARIBE',   icons: [scp(0x1F41A), scp(0x1F334), scp(0x2600)] },
-    capibara: { id: 'caribe',   label: 'CARIBE',   icons: [scp(0x1F41A), scp(0x1F334), scp(0x2600)] },
-    loro:     { id: 'pacifica', label: 'PACIFICA', icons: [scp(0x1FAB5), scp(0x1F33F), scp(0x1F327)] },
-    pitbull:  { id: 'pacifica', label: 'PACIFICA', icons: [scp(0x1FAB5), scp(0x1F33F), scp(0x1F327)] },
-    leopardo: { id: 'amazonia', label: 'AMAZONIA', icons: [scp(0x1F344), scp(0x1F33A), scp(0x1F5FF)] },
-    titi:     { id: 'amazonia', label: 'AMAZONIA', icons: [scp(0x1F344), scp(0x1F33A), scp(0x1F5FF)] },
-    conejo:   { id: 'llanos',   label: 'LLANOS',   icons: [scp(0x1F33E), scp(0x1F335), scp(0x1F305)] }
-  };
-
-  const SPECIES_LIST = [
-    { id: 'leopardo',  name: 'Leopardo',     region: 'Amazonia' },
-    { id: 'oso',       name: 'Oso Anteojos', region: 'Andina' },
-    { id: 'condor',    name: 'Condor',       region: 'Andina' },
-    { id: 'guacamaya', name: 'Guacamaya',    region: 'Caribe' },
-    { id: 'capibara',  name: 'Capibara',     region: 'Caribe' },
-    { id: 'loro',      name: 'Loro',         region: 'Pacifica' },
-    { id: 'titi',      name: 'Titi',         region: 'Amazonia' },
-    { id: 'conejo',    name: 'Conejo',       region: 'Llanos' },
-    { id: 'pinscher',  name: 'Pinscher',     region: 'Andina' },
-    { id: 'pitbull',   name: 'Pitbull',      region: 'Pacifica' }
-  ];
-
-  // Estado local sincronizado con state global si existe
-  const localStats = {
-    hp: 100,
-    hunger: 100,
-    xp: 0,
-    stage: 1,
-    coins: 150
-  };
-
-  function getStats() {
-    if (typeof state !== 'undefined') {
-      if (typeof state.hp !== 'number') state.hp = localStats.hp;
-      if (typeof state.hunger !== 'number') state.hunger = localStats.hunger;
-      if (typeof state.xp !== 'number') state.xp = localStats.xp;
-      if (typeof state.stage !== 'number') state.stage = localStats.stage;
-      if (typeof state.coins !== 'number') state.coins = localStats.coins;
-      return state;
-    }
-    return localStats;
-  }
-
-  // Motor de sonido retro 8-bit
-  let audioCtx = null;
-  let soundOn = true;
-
-  function unlockAudio() {
-    if (!audioCtx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) audioCtx = new AC();
-    }
-    if (audioCtx && audioCtx.state === 'suspended') {
-      audioCtx.resume().catch(() => {});
-    }
-  }
-
-  function playTone(type) {
-    if (!soundOn) return;
-    unlockAudio();
-    if (!audioCtx) return;
-
-    const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-
-    if (type === 'love') {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(523.25, now);
-      osc.frequency.setValueAtTime(659.25, now + 0.08);
-      osc.frequency.setValueAtTime(783.99, now + 0.16);
-      gain.gain.setValueAtTime(0.14, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
-      osc.start(now);
-      osc.stop(now + 0.33);
-    } else if (type === 'train') {
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(220, now);
-      osc.frequency.exponentialRampToValueAtTime(440, now + 0.12);
-      gain.gain.setValueAtTime(0.11, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-      osc.start(now);
-      osc.stop(now + 0.23);
-    } else if (type === 'feed') {
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(340, now);
-      osc.frequency.setValueAtTime(460, now + 0.09);
-      gain.gain.setValueAtTime(0.15, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-      osc.start(now);
-      osc.stop(now + 0.25);
-    } else if (type === 'heal') {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(440, now);
-      osc.frequency.setValueAtTime(587.33, now + 0.09);
-      osc.frequency.setValueAtTime(880, now + 0.18);
-      gain.gain.setValueAtTime(0.14, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
-      osc.start(now);
-      osc.stop(now + 0.37);
-    } else {
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(620, now);
-      gain.gain.setValueAtTime(0.08, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-      osc.start(now);
-      osc.stop(now + 0.12);
-    }
-  }
-
-  function buildSVG(sp, stage, rarity) {
-    sp = (sp || 'leopardo').toLowerCase();
-    const rarColors = { madera: '#d97706', cobre: '#ea580c', plata: '#cbd5e1', oro: '#facc15', golden: '#fef08a' };
-    const accent = rarColors[(rarity || 'madera').toLowerCase()] || '#f59e0b';
-    const scale = Math.min(1.25, 0.88 + ((stage || 1) * 0.09));
-
-    let bodyColor = '#f59e0b';
-    let ears = '<polygon points="28,34 34,18 44,30" fill="#d97706"/><polygon points="68,34 62,18 52,30" fill="#d97706"/>';
-    let detail = '<circle cx="40" cy="54" r="3" fill="#451a03"/><circle cx="56" cy="56" r="3" fill="#451a03"/><circle cx="48" cy="64" r="2.5" fill="#451a03"/>';
-
-    if (sp.includes('oso')) {
-      bodyColor = '#1e293b';
-      ears = '<circle cx="32" cy="26" r="8" fill="#1e293b"/><circle cx="64" cy="26" r="8" fill="#1e293b"/>';
-      detail = '<circle cx="40" cy="42" r="6" fill="none" stroke="#f8fafc" stroke-width="2.5"/><circle cx="56" cy="42" r="6" fill="none" stroke="#f8fafc" stroke-width="2.5"/>';
-    } else if (sp.includes('condor')) {
-      bodyColor = '#0f172a';
-      ears = '<path d="M14,48 Q30,32 36,48 Z" fill="#1e293b"/><path d="M82,48 Q66,32 60,48 Z" fill="#1e293b"/>';
-      detail = '<path d="M36,52 Q48,58 60,52" stroke="#f8fafc" stroke-width="4" fill="none"/>';
-    } else if (sp.includes('guacamaya') || sp.includes('loro')) {
-      bodyColor = sp.includes('loro') ? '#16a34a' : '#dc2626';
-      ears = '<path d="M44,24 Q48,12 54,24 Z" fill="#facc15"/>';
-      detail = '<polygon points="44,46 52,46 48,54" fill="#facc15"/>';
-    } else if (sp.includes('capibara')) {
-      bodyColor = '#92400e';
-      ears = '<circle cx="34" cy="28" r="5" fill="#78350f"/><circle cx="62" cy="28" r="5" fill="#78350f"/>';
-      detail = '<ellipse cx="48" cy="48" rx="9" ry="6" fill="#78350f"/>';
-    } else if (sp.includes('conejo')) {
-      bodyColor = '#f472b6';
-      ears = '<rect x="36" y="10" width="6" height="20" rx="3" fill="#f472b6"/><rect x="54" y="10" width="6" height="20" rx="3" fill="#f472b6"/>';
-      detail = '<circle cx="48" cy="47" r="2.5" fill="#be185d"/>';
-    } else if (sp.includes('titi')) {
-      bodyColor = '#78350f';
-      ears = '<circle cx="28" cy="38" r="7" fill="#f8fafc"/><circle cx="68" cy="38" r="7" fill="#f8fafc"/>';
-      detail = '<ellipse cx="48" cy="44" rx="12" ry="9" fill="#fde68a"/>';
-    } else if (sp.includes('pinscher') || sp.includes('pitbull')) {
-      bodyColor = sp.includes('pitbull') ? '#64748b' : '#292524';
-      ears = '<polygon points="30,32 34,14 43,28" fill="#1c1917"/><polygon points="66,32 62,14 53,28" fill="#1c1917"/>';
-      detail = '<circle cx="41" cy="48" r="2.5" fill="#d97706"/><circle cx="55" cy="48" r="2.5" fill="#d97706"/>';
-    }
-
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
-      <ellipse cx="48" cy="84" rx="24" ry="6" fill="rgba(0,0,0,0.45)"/>
-      <g transform="translate(48,50) scale(${scale}) translate(-48,-50)">
-        ${ears}
-        <rect x="28" y="28" width="40" height="44" rx="16" fill="${bodyColor}" stroke="${accent}" stroke-width="3"/>
-        ${detail}
-        <circle cx="40" cy="41" r="3.5" fill="#fff"/>
-        <circle cx="56" cy="41" r="3.5" fill="#fff"/>
-        <circle cx="41" cy="41" r="1.8" fill="#090d16"/>
-        <circle cx="57" cy="41" r="1.8" fill="#090d16"/>
-        <path d="M43,50 Q48,54 53,50" stroke="#090d16" stroke-width="2" fill="none" stroke-linecap="round"/>
-        <rect x="33" y="68" width="10" height="8" rx="4" fill="${bodyColor}" stroke="${accent}" stroke-width="2"/>
-        <rect x="53" y="68" width="10" height="8" rx="4" fill="${bodyColor}" stroke="${accent}" stroke-width="2"/>
-      </g>
-    </svg>`;
-    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
-  }
-
-  function updateStatBarsUI() {
-    const st = getStats();
-    const hpVal = Math.max(0, Math.min(100, Math.round(st.hp)));
-    const fdVal = Math.max(0, Math.min(100, Math.round(st.hunger)));
-    const xpVal = Math.max(0, Math.min(100, Math.round(st.xp)));
-
-    // 1. Actualizar textos HP: y FD: en la pantalla
-    const allEls = document.querySelectorAll('div, span');
-    for (const el of allEls) {
-      if (el.children.length > 0) continue;
-      const t = el.textContent.trim();
-      if (t.startsWith('HP:')) {
-        el.textContent = 'HP:' + hpVal + '%';
-      } else if (t.startsWith('FD:')) {
-        el.textContent = 'FD:' + fdVal + '%';
-      } else if (t.startsWith('FASE ')) {
-        const names = ['CRIA', 'JUVENIL', 'ADULTO', 'APEX'];
-        const idx = Math.min(3, Math.max(0, (st.stage || 1) - 1));
-        el.textContent = 'FASE ' + (idx + 1) + ': ' + names[idx];
-      }
-    }
-
-    // 2. Actualizar directamente las barras de progreso por fila (Salud, Saciedad, Evolucion)
-    const rows = document.querySelectorAll('div');
-    rows.forEach(row => {
-      const txt = row.textContent.trim();
-      if (row.children.length >= 2 && row.children.length <= 4) {
-        if (txt.startsWith('Salud')) {
-          const fill = row.querySelector('div > div') || row.lastElementChild.firstElementChild;
-          if (fill) {
-            fill.style.width = hpVal + '%';
-            fill.style.transition = 'width 0.3s ease';
-          }
-        } else if (txt.startsWith('Saciedad')) {
-          const fill = row.querySelector('div > div') || row.lastElementChild.firstElementChild;
-          if (fill) {
-            fill.style.width = fdVal + '%';
-            fill.style.transition = 'width 0.3s ease';
-          }
-        } else if (txt.startsWith('Evoluci')) {
-          const fill = row.querySelector('div > div') || row.lastElementChild.firstElementChild;
-          if (fill) {
-            fill.style.width = xpVal + '%';
-            fill.style.transition = 'width 0.3s ease';
-          }
-        }
-      }
-    });
-
-    // 3. Respaldo por IDs conocidos en el DOM
-    const mapIds = [
-      [['bar-hp', 'health-bar', 'salud-bar', 'stat-hp'], hpVal],
-      [['bar-hunger', 'hunger-bar', 'saciedad-bar', 'food-bar', 'stat-hunger'], fdVal],
-      [['bar-xp', 'xp-bar', 'evolucion-bar', 'evo-bar', 'stat-xp'], xpVal]
-    ];
-    for (const [ids, val] of mapIds) {
-      for (const id of ids) {
-        const el = document.getElementById(id);
-        if (el) {
-          el.style.width = val + '%';
-          el.style.transition = 'width 0.3s ease';
-        }
-      }
-    }
-  }
-
-  function syncVisualOnly() {
-    const st = getStats();
-    const spKey = (st.species || 'leopardo').toLowerCase();
-    const petImg = document.getElementById('pet-sprite');
-    if (petImg) {
-      petImg.src = buildSVG(st.species, st.stage, st.rarity);
-      petImg.style.width = '96px';
-      petImg.style.height = '96px';
-      petImg.style.objectFit = 'contain';
-      petImg.style.display = 'block';
-    }
-
-    const visor = document.getElementById('screen');
-    if (visor) {
-      let biome = BIOMES.amazonia;
-      for (const [k, b] of Object.entries(BIOMES)) {
-        if (spKey.includes(k)) { biome = b; break; }
-      }
-      visor.classList.remove('biome-andina', 'biome-caribe', 'biome-pacifica', 'biome-amazonia', 'biome-llanos');
-      visor.classList.add('biome-' + biome.id);
-
-      let badge = document.getElementById('biome-badge');
-      if (!badge) {
-        badge = document.createElement('div');
-        badge.id = 'biome-badge';
-        visor.appendChild(badge);
-      }
-      badge.textContent = biome.label;
-    }
-
-    const infoNodes = document.querySelectorAll('div, span');
-    for (const el of infoNodes) {
-      if (el.children.length === 0 && el.textContent.includes(BULLET) && (el.textContent.includes('MADERA') || el.textContent.includes('COBRE') || el.textContent.includes('PLATA') || el.textContent.includes('ORO') || el.textContent.includes('GOLDEN'))) {
-        el.textContent = (st.species || 'LEOPARDO').toUpperCase() + ' ' + BULLET + ' ' + (st.rarity || 'MADERA').toUpperCase();
-        break;
-      }
-    }
-
-    updateStatBarsUI();
-  }
-
-  function addExperience(amount) {
-    const st = getStats();
-    st.xp = (st.xp || 0) + amount;
-    if (st.xp >= 100) {
-      if ((st.stage || 1) < 4) {
-        st.stage = (st.stage || 1) + 1;
-        st.xp = st.xp - 100;
-        playTone('heal');
-        writeTerminalLog('EVOLUCION! Subio a FASE ' + st.stage + '!');
-      } else {
-        st.xp = 100;
-      }
-    }
-    if (typeof saveState === 'function') saveState();
-    syncVisualOnly();
-  }
-
-  function animatePetBounce() {
-    const mover = document.getElementById('pet-mover') || document.getElementById('pet-sprite');
-    if (!mover) return;
-    mover.animate([
-      { transform: 'translateY(0) scale(1)' },
-      { transform: 'translateY(-14px) scale(1.08, 0.94)' },
-      { transform: 'translateY(0) scale(0.95, 1.05)' },
-      { transform: 'translateY(0) scale(1)' }
-    ], { duration: 380, easing: 'ease-out' });
-  }
-
-  function writeTerminalLog(msg) {
-    const logs = document.querySelectorAll('div, p, span');
-    for (const el of logs) {
-      if (el.children.length === 0 && el.textContent.trim().startsWith('>')) {
-        el.textContent = '> ' + msg;
-        break;
-      }
-    }
-  }
-
-  function openCustomModal(title, innerHtml) {
-    let overlay = document.getElementById('monster-custom-modal');
-    if (!overlay) {
-      overlay = document.createElement('div');
-      overlay.id = 'monster-custom-modal';
-      overlay.style.cssText = 'position:fixed;inset:0;background:rgba(6,10,18,0.88);backdrop-filter:blur(6px);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;';
-      document.body.appendChild(overlay);
-    }
-    overlay.innerHTML = `
-      <div style="width:100%;max-width:360px;background:#0f172a;border:1px solid #38bdf8;border-radius:16px;padding:16px;color:#f8fafc;font-family:monospace;box-shadow:0 0 25px rgba(56,189,248,0.25);">
-        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:10px;margin-bottom:12px;">
-          <strong style="color:#38bdf8;font-size:14px;letter-spacing:1px;">${title}</strong>
-          <button id="close-custom-modal" style="background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:bold;">X</button>
-        </div>
-        <div>${innerHtml}</div>
+  <!-- Modal Monsterdex -->
+  <div id="modal-dex" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>&#x1F3C6; MONSTERDEX COLOMBIA</h3>
+        <button id="close-dex" class="close-btn">X</button>
       </div>
-    `;
-    overlay.style.display = 'flex';
-    document.getElementById('close-custom-modal').onclick = () => {
-      overlay.style.display = 'none';
-      playTone('click');
-    };
-  }
+      <div id="dex-grid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-height:310px;overflow-y:auto;"></div>
+    </div>
+  </div>
 
-  function showMonsterdex() {
-    playTone('love');
-    const st = getStats();
-    const currentSp = (st.species || 'leopardo').toLowerCase();
-    const currentRar = st.rarity || 'Madera';
-
-    const cards = SPECIES_LIST.map(item => {
-      const svgUri = buildSVG(item.id, 2, currentRar);
-      const isSelected = currentSp.includes(item.id);
-      return `
-        <button data-select-sp="${item.id}" style="background:${isSelected ? '#1e293b' : '#090d16'};border:1px solid ${isSelected ? '#facc15' : '#1e293b'};border-radius:12px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:#f8fafc;">
-          <img src="${svgUri}" style="width:52px;height:52px;object-fit:contain;" />
-          <span style="font-size:11px;font-weight:bold;">${item.name}</span>
-          <span style="font-size:9px;color:#94a3b8;">${item.region}</span>
-        </button>
-      `;
-    }).join('');
-
-    openCustomModal('MONSTERDEX COLOMBIA (10 ESPECIES)', `
-      <p style="font-size:11px;color:#94a3b8;margin:0 0 10px 0;">Toca una especie para seleccionarla y cambiar su habitat:</p>
-      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-height:310px;overflow-y:auto;">
-        ${cards}
+  <!-- Modal Conectar -->
+  <div id="modal-connect" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>&#x1F4E1; CONECTAR / ARENA</h3>
+        <button id="close-connect" class="close-btn">X</button>
       </div>
-    `);
-
-    document.querySelectorAll('[data-select-sp]').forEach(btn => {
-      btn.onclick = () => {
-        const sp = btn.getAttribute('data-select-sp');
-        st.species = sp;
-        if (typeof saveState === 'function') saveState();
-        syncVisualOnly();
-        playTone('heal');
-        writeTerminalLog('Especie cambiada a ' + sp.toUpperCase() + '!');
-        document.getElementById('monster-custom-modal').style.display = 'none';
-      };
-    });
-  }
-
-  function showConnectModal() {
-    playTone('train');
-    const code = 'MCO-' + Math.floor(1000 + Math.random() * 9000);
-    openCustomModal('CONECTAR / DUELO P2P', `
-      <div style="background:#090d16;border:1px solid #1e293b;border-radius:12px;padding:12px;text-align:center;margin-bottom:12px;">
-        <div style="font-size:11px;color:#94a3b8;">TU CODIGO DE SALA</div>
-        <div style="font-size:20px;font-weight:bold;color:#38bdf8;letter-spacing:2px;margin:4px 0;">${code}</div>
-        <div style="font-size:10px;color:#22c55e;">WebRTC / Bluetooth Listo</div>
+      <div style="background:#090d16;border:1px solid #1e293b;border-radius:10px;padding:10px;text-align:center;margin-bottom:10px;">
+        <div style="font-size:10px;color:#94a3b8;">CODIGO DE SALA</div>
+        <div id="room-code" style="font-size:18px;font-weight:bold;color:#38bdf8;margin:4px 0;">MCO-0000</div>
       </div>
       <div style="display:flex;gap:8px;margin-bottom:10px;">
-        <input id="peer-code-input" placeholder="Codigo amigo (ej. MCO-4821)" style="flex:1;background:#090d16;border:1px solid #334155;border-radius:8px;padding:8px;color:#fff;font-family:monospace;font-size:12px;" />
-        <button id="btn-sim-duel" style="background:#0284c7;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-weight:bold;cursor:pointer;">DUELO</button>
+        <input id="rival-input" placeholder="Codigo rival" style="flex:1;background:#090d16;border:1px solid #334155;border-radius:8px;padding:8px;color:#fff;font-family:inherit;font-size:12px;" />
+        <button id="btn-duel" style="background:#0284c7;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-weight:bold;cursor:pointer;">DUELO</button>
       </div>
-      <button id="btn-quick-arena" style="width:100%;background:#16a34a;color:#fff;border:none;border-radius:10px;padding:10px;font-weight:bold;cursor:pointer;">ENTRENAR EN ARENA LOCAL (+40 XP)</button>
-    `);
+      <button id="btn-arena" style="width:100%;background:#16a34a;color:#fff;border:none;border-radius:10px;padding:10px;font-weight:bold;cursor:pointer;">ENTRENAR EN ARENA (+40 XP)</button>
+    </div>
+  </div>
 
-    const runBattle = (label) => {
-      playTone('train');
-      const st = getStats();
-      st.hunger = Math.max(0, (st.hunger || 100) - 10);
-      st.hp = Math.max(10, (st.hp || 100) - 8);
-      addExperience(40);
-      animatePetBounce();
-      writeTerminalLog(label + ' Victoria! +40 XP.');
-      document.getElementById('monster-custom-modal').style.display = 'none';
-    };
-
-    document.getElementById('btn-sim-duel').onclick = () => {
-      const target = document.getElementById('peer-code-input').value.trim() || 'RIVAL-CO';
-      runBattle('Duelo vs ' + target + ':');
-    };
-    document.getElementById('btn-quick-arena').onclick = () => {
-      runBattle('Arena Local:');
-    };
-  }
-
-  function bindInteractiveControls() {
-    document.addEventListener('pointerdown', unlockAudio, { once: true });
-
-    const soundBtn = document.querySelector('[id*="sound"], [id*="audio"], [id*="mute"], button[aria-label*="sonido" i]');
-    if (soundBtn && soundBtn.dataset.wired !== '1') {
-      soundBtn.dataset.wired = '1';
-      soundBtn.style.opacity = '1';
-      soundBtn.style.cursor = 'pointer';
-      soundBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        soundOn = !soundOn;
-        soundBtn.style.opacity = soundOn ? '1' : '0.45';
-        if (soundOn) playTone('love');
-        writeTerminalLog(soundOn ? 'Sonido 8-bit activado.' : 'Sonido silenciado.');
-      });
-    }
-
-    const buttons = document.querySelectorAll('button, [role="button"]');
-    buttons.forEach(btn => {
-      if (btn.dataset.wired === '1') return;
-      btn.dataset.wired = '1';
-      btn.style.pointerEvents = 'auto';
-      btn.style.cursor = 'pointer';
-
-      btn.addEventListener('click', () => {
-        const txt = (btn.id + ' ' + btn.textContent + ' ' + (btn.title || '')).toLowerCase();
-        const st = getStats();
-
-        if (txt.includes('monsterdex') || txt.includes('dex')) {
-          showMonsterdex();
-          return;
-        }
-        if (txt.includes('conectar') || txt.includes('connect') || txt.includes('social')) {
-          showConnectModal();
-          return;
-        }
-
-        animatePetBounce();
-
-        if (txt.includes('love') || txt.includes('caricia') || txt.includes('play') || txt.includes('jugar') || btn.textContent.includes(scp(0x2764))) {
-          playTone('love');
-          writeTerminalLog('Caricia enviada! +15 XP de vinculo.');
-          addExperience(15);
-        } else if (txt.includes('train') || txt.includes('entren') || txt.includes('duel') || btn.textContent.includes(scp(0x2694))) {
-          playTone('train');
-          st.hunger = Math.max(0, (st.hunger || 100) - 12);
-          st.hp = Math.max(10, (st.hp || 100) - 5);
-          writeTerminalLog('Entrenamiento completado! +25 XP (-12% Saciedad).');
-          addExperience(25);
-        } else if (txt.includes('feed') || txt.includes('comer') || txt.includes('alim') || btn.textContent.includes(scp(0x1F357))) {
-          playTone('feed');
-          st.hunger = Math.min(100, (st.hunger || 80) + 25);
-          writeTerminalLog('Alimentado! Saciedad ' + Math.round(st.hunger) + '% (+10 XP).');
-          addExperience(10);
-        } else if (txt.includes('heal') || txt.includes('curar') || txt.includes('med') || btn.textContent.includes(scp(0x1F48A))) {
-          playTone('heal');
-          st.hp = Math.min(100, (st.hp || 80) + 30);
-          writeTerminalLog('Salud restaurada al ' + Math.round(st.hp) + '%!');
-          syncVisualOnly();
-        } else {
-          playTone('click');
-          syncVisualOnly();
-        }
-      });
-    });
-
-    const petContainer = document.getElementById('pet-container') || document.getElementById('pet-sprite');
-    if (petContainer && petContainer.dataset.wired !== '1') {
-      petContainer.dataset.wired = '1';
-      petContainer.style.cursor = 'pointer';
-      petContainer.addEventListener('click', () => {
-        playTone('love');
-        animatePetBounce();
-        writeTerminalLog('Tu Monster saluda feliz! (+5 XP)');
-        addExperience(5);
-      });
-    }
-  }
-
-  // Degaste natural suave cada 30 segundos para que las barras bajen y puedas alimentar/curar
-  setInterval(() => {
-    const st = getStats();
-    st.hunger = Math.max(0, (st.hunger || 100) - 1);
-    if (st.hunger < 25) {
-      st.hp = Math.max(5, (st.hp || 100) - 1);
-    }
-    updateStatBarsUI();
-  }, 30000);
-
-  window.addEventListener('load', () => {
-    syncVisualOnly();
-    bindInteractiveControls();
-  });
-  setTimeout(() => {
-    syncVisualOnly();
-    bindInteractiveControls();
-  }, 150);
-})();
-</script>
+  <script src="src/js/app.js?v=4.2"></script>
 </body>
 </html>

@@ -1,35 +1,18 @@
-const CACHE_NAME = 'monster-co-v1797214346';
-const ASSETS = [
-  './',
-  './index.html',
-  './manifest.json',
-  './src/css/style.css',
-  './src/js/sound.js',
-  './src/js/monsters.js',
-  './src/js/social.js',
-  './src/js/app.js',
-  './assets/icon-192.svg',
-  './assets/icon-512.svg'
-];
+const CACHE_NAME = 'monster-co-clean-v1797214850';
+const ASSETS = ['./', './index.html', './src/css/style.css?v=4.2', './src/js/app.js?v=4.2', './manifest.json'];
 
-self.addEventListener('install', (e) => {
-  e.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
-  );
+self.addEventListener('install', e => {
   self.skipWaiting();
+  e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(ASSETS)).catch(() => {}));
 });
 
-self.addEventListener('activate', (e) => {
+self.addEventListener('activate', e => {
   e.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
+    caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
   );
   self.clients.claim();
 });
 
-self.addEventListener('fetch', (e) => {
-  e.respondWith(
-    caches.match(e.request).then((cached) => cached || fetch(e.request))
-  );
+self.addEventListener('fetch', e => {
+  e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
 });
