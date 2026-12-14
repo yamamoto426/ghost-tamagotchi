@@ -148,7 +148,17 @@ function syncSpeciesBiome() {
   badge.textContent = matched.label;
 }
 
+function ensure3DShadow() {
+  const container = (typeof dom !== 'undefined' && dom.petContainer) ? dom.petContainer : document.getElementById('pet-container');
+  if (container && !document.getElementById('pet-3d-shadow')) {
+    const sh = document.createElement('div');
+    sh.id = 'pet-3d-shadow';
+    container.appendChild(sh);
+  }
+}
+
 function updateUI() {
+  ensure3DShadow();
   syncSpeciesBiome();
   syncAutoMood();
   const sp = MonsterCatalog.SPECIES_LIST.find(s => s.id === state.species) || MonsterCatalog.SPECIES_LIST[0];
