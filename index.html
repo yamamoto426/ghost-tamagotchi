@@ -371,6 +371,19 @@
     50% { transform: translateY(-5px); }
   }
 </style>
+<style id="sprite-emergency-fix">
+  /* Evitar icono roto y asegurar tamaño nitido del monstruo */
+  #pet-container img {
+    width: 96px;
+    height: 96px;
+    object-fit: contain;
+    image-rendering: pixelated;
+  }
+  /* Ocultar decoraciones circulares verdes huerfanas si quedaron en el visor */
+  .screen > .sun, .screen > .moon, .sky-orb {
+    opacity: 0.25;
+  }
+</style>
 </head>
 <body>
   <main class="device-casing">
