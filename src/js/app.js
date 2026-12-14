@@ -110,7 +110,46 @@ function triggerPetAnim(animClass, shake = false) {
   }
 }
 
+const SPECIES_BIOMES = {
+  oso:      { id: 'andina',   label: '🏔️ ANDINA' },
+  condor:   { id: 'andina',   label: '🏔️ ANDINA' },
+  pinscher: { id: 'andina',   label: '🏔️ ANDINA' },
+  guacamaya:{ id: 'caribe',   label: '🏖️ CARIBE' },
+  capibara: { id: 'caribe',   label: '🏖️ CARIBE' },
+  loro:     { id: 'pacifica', label: '🌧️ PACÍFICA' },
+  pitbull:  { id: 'pacifica', label: '🌧️ PACÍFICA' },
+  leopardo: { id: 'amazonia', label: '🌴 AMAZONÍA' },
+  titi:     { id: 'amazonia', label: '🌴 AMAZONÍA' },
+  conejo:   { id: 'llanos',   label: '🌅 LLANOS' }
+};
+
+function syncSpeciesBiome() {
+  const screenEl = (typeof dom !== 'undefined' && dom.screen) ? dom.screen : document.querySelector('.screen, #screen');
+  if (!screenEl) return;
+
+  const spKey = (state.species || 'leopardo').toLowerCase();
+  let matched = SPECIES_BIOMES.amazonia;
+  for (const [k, val] of Object.entries(SPECIES_BIOMES)) {
+    if (spKey.includes(k)) {
+      matched = val;
+      break;
+    }
+  }
+
+  screenEl.classList.remove('biome-andina', 'biome-caribe', 'biome-pacifica', 'biome-amazonia', 'biome-llanos');
+  screenEl.classList.add('biome-' + matched.id);
+
+  let badge = document.getElementById('biome-badge');
+  if (!badge) {
+    badge = document.createElement('div');
+    badge.id = 'biome-badge';
+    screenEl.appendChild(badge);
+  }
+  badge.textContent = matched.label;
+}
+
 function updateUI() {
+  syncSpeciesBiome();
   syncAutoMood();
   const sp = MonsterCatalog.SPECIES_LIST.find(s => s.id === state.species) || MonsterCatalog.SPECIES_LIST[0];
   const rar = MonsterCatalog.RARITIES[state.rarity] || MonsterCatalog.RARITIES.madera;

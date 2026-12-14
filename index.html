@@ -120,6 +120,59 @@
     box-shadow: 0 0 6px rgba(59, 130, 246, 0.9);
   }
 </style>
+<style id="colombia-biomes-styles">
+  .screen, #screen {
+    position: relative;
+    transition: background 0.8s ease, box-shadow 0.8s ease;
+    overflow: hidden;
+  }
+  #biome-badge {
+    position: absolute;
+    bottom: 6px;
+    right: 8px;
+    font-size: 0.58rem;
+    font-weight: bold;
+    letter-spacing: 0.5px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(15, 23, 42, 0.68);
+    color: #e2e8f0;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    pointer-events: none;
+    z-index: 5;
+    text-transform: uppercase;
+  }
+  .biome-andina {
+    background: linear-gradient(180deg, #1e3a5f 0%, #3b6998 54%, #2d4a3e 55%, #1e352f 100%) !important;
+  }
+  .biome-andina.night, .night .biome-andina {
+    background: linear-gradient(180deg, #09111e 0%, #16263e 54%, #11221d 55%, #0a1411 100%) !important;
+  }
+  .biome-caribe {
+    background: linear-gradient(180deg, #0284c7 0%, #38bdf8 46%, #0d9488 47%, #0d9488 56%, #d97706 57%, #b45309 100%) !important;
+  }
+  .biome-caribe.night, .night .biome-caribe {
+    background: linear-gradient(180deg, #08182b 0%, #0f2942 46%, #06373a 47%, #06373a 56%, #452709 57%, #291705 100%) !important;
+  }
+  .biome-pacifica {
+    background: linear-gradient(180deg, #065f46 0%, #10b981 54%, #14532d 55%, #052e16 100%) !important;
+  }
+  .biome-pacifica.night, .night .biome-pacifica {
+    background: linear-gradient(180deg, #031f17 0%, #063729 54%, #071e10 55%, #020f08 100%) !important;
+  }
+  .biome-amazonia {
+    background: linear-gradient(180deg, #14532d 0%, #166534 54%, #3f2e21 55%, #271c14 100%) !important;
+  }
+  .biome-amazonia.night, .night .biome-amazonia {
+    background: linear-gradient(180deg, #061c0f 0%, #0b2917 54%, #1c130d 55%, #0f0a07 100%) !important;
+  }
+  .biome-llanos {
+    background: linear-gradient(180deg, #ea580c 0%, #f59e0b 54%, #65a30d 55%, #3f6212 100%) !important;
+  }
+  .biome-llanos.night, .night .biome-llanos {
+    background: linear-gradient(180deg, #271005 0%, #422006 54%, #1a2e05 55%, #0f1a03 100%) !important;
+  }
+</style>
 </head>
 <body>
   <main class="device-casing">
