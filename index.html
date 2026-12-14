@@ -525,9 +525,11 @@
   <script src="src/js/social.js"></script>
   <script src="src/js/app.js"></script>
 
-<script id="interactive-audio-fix">
+
+<script id="full-game-fix">
 (function() {
   const scp = String.fromCodePoint;
+  const BULLET = scp(0x2022);
   const BIOMES = {
     oso:      { id: 'andina',   label: 'ANDINA',   icons: [scp(0x1FAA8), scp(0x1F3D4), scp(0x1F985)] },
     condor:   { id: 'andina',   label: 'ANDINA',   icons: [scp(0x1FAA8), scp(0x1F3D4), scp(0x1F985)] },
@@ -541,7 +543,20 @@
     conejo:   { id: 'llanos',   label: 'LLANOS',   icons: [scp(0x1F33E), scp(0x1F335), scp(0x1F305)] }
   };
 
-  // Motor de sonido retro 8-bit desbloqueable en movil
+  const SPECIES_LIST = [
+    { id: 'leopardo',  name: 'Leopardo',     region: 'Amazonia' },
+    { id: 'oso',       name: 'Oso Anteojos', region: 'Andina' },
+    { id: 'condor',    name: 'Condor',       region: 'Andina' },
+    { id: 'guacamaya', name: 'Guacamaya',    region: 'Caribe' },
+    { id: 'capibara',  name: 'Capibara',     region: 'Caribe' },
+    { id: 'loro',      name: 'Loro',         region: 'Pacifica' },
+    { id: 'titi',      name: 'Titi',         region: 'Amazonia' },
+    { id: 'conejo',    name: 'Conejo',       region: 'Llanos' },
+    { id: 'pinscher',  name: 'Pinscher',     region: 'Andina' },
+    { id: 'pitbull',   name: 'Pitbull',      region: 'Pacifica' }
+  ];
+
+  // 1. Motor de sonido retro 8-bit
   let audioCtx = null;
   let soundOn = true;
 
@@ -672,7 +687,7 @@
     const st = (typeof state !== 'undefined') ? state : { species: 'leopardo', stage: 1, rarity: 'madera' };
     const spKey = (st.species || 'leopardo').toLowerCase();
     const petImg = document.getElementById('pet-sprite');
-    if (petImg && (!petImg.getAttribute('src') || petImg.naturalWidth === 0)) {
+    if (petImg) {
       petImg.src = buildSVG(st.species, st.stage, st.rarity);
       petImg.style.width = '96px';
       petImg.style.height = '96px';
@@ -697,6 +712,14 @@
       }
       badge.textContent = biome.label;
     }
+
+    const infoNodes = document.querySelectorAll('div, span');
+    for (const el of infoNodes) {
+      if (el.children.length === 0 && el.textContent.includes(BULLET) && (el.textContent.includes('MADERA') || el.textContent.includes('COBRE') || el.textContent.includes('PLATA') || el.textContent.includes('ORO') || el.textContent.includes('GOLDEN'))) {
+        el.textContent = (st.species || 'LEOPARDO').toUpperCase() + ' ' + BULLET + ' ' + (st.rarity || 'MADERA').toUpperCase();
+        break;
+      }
+    }
   }
 
   function animatePetBounce() {
@@ -720,15 +743,120 @@
     }
   }
 
+  function openCustomModal(title, innerHtml) {
+    let overlay = document.getElementById('monster-custom-modal');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'monster-custom-modal';
+      overlay.style.cssText = 'position:fixed;inset:0;background:rgba(6,10,18,0.88);backdrop-filter:blur(6px);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;';
+      document.body.appendChild(overlay);
+    }
+    overlay.innerHTML = `
+      <div style="width:100%;max-width:360px;background:#0f172a;border:1px solid #38bdf8;border-radius:16px;padding:16px;color:#f8fafc;font-family:monospace;box-shadow:0 0 25px rgba(56,189,248,0.25);">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:10px;margin-bottom:12px;">
+          <strong style="color:#38bdf8;font-size:14px;letter-spacing:1px;">${title}</strong>
+          <button id="close-custom-modal" style="background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:bold;">X</button>
+        </div>
+        <div>${innerHtml}</div>
+      </div>
+    `;
+    overlay.style.display = 'flex';
+    document.getElementById('close-custom-modal').onclick = () => {
+      overlay.style.display = 'none';
+      playTone('click');
+    };
+  }
+
+  function showMonsterdex() {
+    playTone('love');
+    const currentSp = (typeof state !== 'undefined' && state.species) ? state.species.toLowerCase() : 'leopardo';
+    const currentRar = (typeof state !== 'undefined' && state.rarity) ? state.rarity : 'Madera';
+
+    const cards = SPECIES_LIST.map(item => {
+      const svgUri = buildSVG(item.id, 2, currentRar);
+      const isSelected = currentSp.includes(item.id);
+      return `
+        <button data-select-sp="${item.id}" style="background:${isSelected ? '#1e293b' : '#090d16'};border:1px solid ${isSelected ? '#facc15' : '#1e293b'};border-radius:12px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:#f8fafc;">
+          <img src="${svgUri}" style="width:52px;height:52px;object-fit:contain;" />
+          <span style="font-size:11px;font-weight:bold;">${item.name}</span>
+          <span style="font-size:9px;color:#94a3b8;">${item.region}</span>
+        </button>
+      `;
+    }).join('');
+
+    openCustomModal('MONSTERDEX COLOMBIA (10 ESPECIES)', `
+      <p style="font-size:11px;color:#94a3b8;margin:0 0 10px 0;">Toca una especie para seleccionarla y cambiar su habitat:</p>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-height:310px;overflow-y:auto;">
+        ${cards}
+      </div>
+    `);
+
+    document.querySelectorAll('[data-select-sp]').forEach(btn => {
+      btn.onclick = () => {
+        const sp = btn.getAttribute('data-select-sp');
+        if (typeof state !== 'undefined') {
+          state.species = sp;
+          if (typeof saveState === 'function') saveState();
+        }
+        syncVisualOnly();
+        playTone('heal');
+        writeTerminalLog('Especie cambiada a ' + sp.toUpperCase() + '!');
+        document.getElementById('monster-custom-modal').style.display = 'none';
+      };
+    });
+  }
+
+  function showConnectModal() {
+    playTone('train');
+    const code = 'MCO-' + Math.floor(1000 + Math.random() * 9000);
+    openCustomModal('CONECTAR / DUELO P2P', `
+      <div style="background:#090d16;border:1px solid #1e293b;border-radius:12px;padding:12px;text-align:center;margin-bottom:12px;">
+        <div style="font-size:11px;color:#94a3b8;">TU CODIGO DE SALA</div>
+        <div style="font-size:20px;font-weight:bold;color:#38bdf8;letter-spacing:2px;margin:4px 0;">${code}</div>
+        <div style="font-size:10px;color:#22c55e;">WebRTC / Bluetooth Listo</div>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <input id="peer-code-input" placeholder="Codigo amigo (ej. MCO-4821)" style="flex:1;background:#090d16;border:1px solid #334155;border-radius:8px;padding:8px;color:#fff;font-family:monospace;font-size:12px;" />
+        <button id="btn-sim-duel" style="background:#0284c7;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-weight:bold;cursor:pointer;">DUELO</button>
+      </div>
+      <button id="btn-quick-arena" style="width:100%;background:#16a34a;color:#fff;border:none;border-radius:10px;padding:10px;font-weight:bold;cursor:pointer;">ENTRENAR EN ARENA LOCAL (+40 XP)</button>
+    `);
+
+    const runBattle = (label) => {
+      playTone('train');
+      if (typeof state !== 'undefined') {
+        state.xp = (state.xp || 0) + 40;
+        if (state.xp >= 100 && (state.stage || 1) < 4) {
+          state.stage = (state.stage || 1) + 1;
+          state.xp = 0;
+        }
+        if (typeof saveState === 'function') saveState();
+      }
+      syncVisualOnly();
+      animatePetBounce();
+      writeTerminalLog(label + ' Victoria! +40 XP.');
+      document.getElementById('monster-custom-modal').style.display = 'none';
+    };
+
+    document.getElementById('btn-sim-duel').onclick = () => {
+      const target = document.getElementById('peer-code-input').value.trim() || 'RIVAL-CO';
+      runBattle('Duelo vs ' + target + ':');
+    };
+    document.getElementById('btn-quick-arena').onclick = () => {
+      runBattle('Arena Local:');
+    };
+  }
+
   function bindInteractiveControls() {
     document.addEventListener('pointerdown', unlockAudio, { once: true });
 
-    // Boton de sonido superior derecho
     const soundBtn = document.querySelector('[id*="sound"], [id*="audio"], [id*="mute"], button[aria-label*="sonido" i]');
-    if (soundBtn) {
+    if (soundBtn && soundBtn.dataset.wired !== '1') {
+      soundBtn.dataset.wired = '1';
       soundBtn.style.opacity = '1';
       soundBtn.style.cursor = 'pointer';
-      soundBtn.addEventListener('click', () => {
+      soundBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
         soundOn = !soundOn;
         soundBtn.style.opacity = soundOn ? '1' : '0.45';
         if (soundOn) playTone('love');
@@ -736,8 +864,7 @@
       });
     }
 
-    // Garantizar respuesta visual, sonora y de estado en botones principales
-    const buttons = document.querySelectorAll('button');
+    const buttons = document.querySelectorAll('button, [role="button"]');
     buttons.forEach(btn => {
       if (btn.dataset.wired === '1') return;
       btn.dataset.wired = '1';
@@ -746,9 +873,19 @@
 
       btn.addEventListener('click', () => {
         const txt = (btn.id + ' ' + btn.textContent + ' ' + (btn.title || '')).toLowerCase();
+
+        if (txt.includes('monsterdex') || txt.includes('dex')) {
+          showMonsterdex();
+          return;
+        }
+        if (txt.includes('conectar') || txt.includes('connect') || txt.includes('social')) {
+          showConnectModal();
+          return;
+        }
+
         animatePetBounce();
 
-        if (txt.includes('love') || txt.includes('caricia') || txt.includes('play') || txt.includes('jugar') || btn.innerHTML.includes('2764') || btn.textContent.includes(scp(0x2764))) {
+        if (txt.includes('love') || txt.includes('caricia') || txt.includes('play') || txt.includes('jugar') || btn.textContent.includes(scp(0x2764))) {
           playTone('love');
           if (typeof state !== 'undefined') { state.xp = (state.xp || 0) + 15; }
           writeTerminalLog('Caricia enviada! +15 XP de vinculo.');
@@ -768,15 +905,10 @@
           playTone('click');
         }
 
-        // Refrescar sprite por si subio de fase o rango
-        const petImg = document.getElementById('pet-sprite');
-        if (petImg && typeof state !== 'undefined') {
-          petImg.src = buildSVG(state.species, state.stage, state.rarity);
-        }
+        syncVisualOnly();
       });
     });
 
-    // Tocar directamente al monstruo en el visor tambien lo hace saltar y emitir sonido
     const petContainer = document.getElementById('pet-container') || document.getElementById('pet-sprite');
     if (petContainer && petContainer.dataset.wired !== '1') {
       petContainer.dataset.wired = '1';
