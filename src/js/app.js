@@ -581,3 +581,94 @@ setInterval(() => {
   syncAutoMood();
   updateUI();
 }, 9000);
+
+let activeClash = null;
+
+window.startBattleClash = function(otherPet, engineRef) {
+  const screenEl = (typeof dom !== 'undefined' && dom.screen) ? dom.screen : document.querySelector('.screen, #screen');
+  if (!screenEl) return;
+
+  let hud = document.getElementById('clash-hud');
+  if (!hud) {
+    hud = document.createElement('div');
+    hud.id = 'clash-hud';
+    hud.innerHTML = '<div class="clash-top"><span id="clash-label">⚔️ ¡PULSA ⚔️ RÁPIDO!</span><span id="clash-timer">5.0s</span></div><div class="clash-track"><div id="clash-fill"></div></div>';
+    screenEl.appendChild(hud);
+  }
+
+  const fillEl = document.getElementById('clash-fill');
+  const timerEl = document.getElementById('clash-timer');
+  const trainBtn = document.getElementById('btn-train');
+
+  const myRar = (window.MonsterCatalog && MonsterCatalog.RARITIES[state.rarity]) || { mult: 1.0 };
+  const enemyRar = (window.MonsterCatalog && MonsterCatalog.RARITIES[otherPet.rarity]) || { mult: 1.0 };
+
+  const tapGain = 5.5 + (myRar.mult * 2.2) + ((state.stage || 1) * 0.6);
+  const enemyDrain = 1.6 + (enemyRar.mult * 0.9) + ((otherPet.stage || 1) * 0.35);
+
+  let progress = 50;
+  let timeLeft = 5.0;
+
+  hud.classList.add('active');
+  if (trainBtn) trainBtn.classList.add('battle-pulse');
+  logEvent(`⚔️ ¡Duelo contra ${otherPet.name}! Toca ⚔️ sin parar.`);
+
+  if (activeClash && activeClash.interval) clearInterval(activeClash.interval);
+
+  const finishClash = (won) => {
+    clearInterval(activeClash.interval);
+    activeClash = null;
+    hud.classList.remove('active');
+    if (trainBtn) trainBtn.classList.remove('battle-pulse');
+
+    if (won) {
+      const rewardCoins = Math.round(25 * myRar.mult);
+      state.coins = (state.coins || 0) + rewardCoins;
+      if (engineRef && engineRef.onGainXP) engineRef.onGainXP(35);
+      showFX(`🏆 VICTORIA +🟡${rewardCoins}`);
+      if (typeof triggerPetAnim === 'function') triggerPetAnim('anim-evolve', true);
+      logEvent(`¡Ganaste el duelo contra ${otherPet.name}! +35 XP y +${rewardCoins} monedas.`);
+    } else {
+      state.health = Math.max(10, state.health - 15);
+      showFX('💥 DERROTA');
+      if (typeof triggerPetAnim === 'function') triggerPetAnim('anim-lunge', true);
+      logEvent(`${otherPet.name} ganó el choque de poder. Salud -15%.`);
+    }
+    if (typeof updateUI === 'function') updateUI();
+    if (typeof saveState === 'function') saveState();
+  };
+
+  activeClash = {
+    tap: () => {
+      progress = Math.min(100, progress + tapGain);
+      fillEl.style.width = progress + '%';
+      if (window.sfx && sfx.play) sfx.play(520, 'square', 0.05);
+      if (typeof triggerPetAnim === 'function') triggerPetAnim('anim-lunge', true);
+      if (progress >= 100) finishClash(true);
+    },
+    interval: setInterval(() => {
+      timeLeft = Math.max(0, timeLeft - 0.1);
+      progress = Math.max(0, progress - enemyDrain);
+      fillEl.style.width = progress + '%';
+      timerEl.textContent = timeLeft.toFixed(1) + 's';
+
+      if (progress <= 0) {
+        finishClash(false);
+      } else if (timeLeft <= 0) {
+        finishClash(progress >= 50);
+      }
+    }, 100)
+  };
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  const trainBtn = document.getElementById('btn-train');
+  if (trainBtn) {
+    trainBtn.addEventListener('click', (e) => {
+      if (activeClash) {
+        e.stopImmediatePropagation();
+        activeClash.tap();
+      }
+    }, true);
+  }
+});

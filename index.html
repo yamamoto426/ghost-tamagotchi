@@ -284,6 +284,56 @@
   .anim-lunge { animation: petLunge3D 0.5s cubic-bezier(0.22, 1, 0.36, 1) !important; }
   .anim-evolve { animation: petEvolve3D 0.95s ease-out !important; }
 </style>
+<style id="battle-clash-styles">
+  #clash-hud {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 86%;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1.5px solid #f97316;
+    border-radius: 8px;
+    padding: 5px 8px;
+    z-index: 20;
+    display: none;
+    flex-direction: column;
+    gap: 4px;
+    box-shadow: 0 0 12px rgba(249, 115, 22, 0.45);
+  }
+  #clash-hud.active {
+    display: flex;
+  }
+  .clash-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.62rem;
+    font-weight: bold;
+    color: #f8fafc;
+    letter-spacing: 0.4px;
+  }
+  .clash-track {
+    width: 100%;
+    height: 10px;
+    background: #dc2626;
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+  }
+  #clash-fill {
+    width: 50%;
+    height: 100%;
+    background: linear-gradient(90deg, #06b6d4, #facc15);
+    transition: width 0.08s linear;
+  }
+  .joy-train.battle-pulse {
+    animation: trainPulse 0.45s infinite alternate !important;
+  }
+  @keyframes trainPulse {
+    from { transform: scale(1); box-shadow: 0 0 14px rgba(249, 115, 22, 0.6); }
+    to { transform: scale(1.12); box-shadow: 0 0 24px rgba(250, 204, 21, 0.95); }
+  }
+</style>
 </head>
 <body>
   <main class="device-casing">

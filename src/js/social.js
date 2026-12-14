@@ -99,6 +99,10 @@ class GhostSocialEngine {
       this.onFX('❤️PAREJA❤️');
       this.onLog(`Vínculo formado con ${otherPet.name}`);
     } else if (mode === 'BATTLE') {
+      if (typeof window.startBattleClash === 'function') {
+        window.startBattleClash(otherPet, this);
+        return;
+      }
       const myRar = (window.MonsterCatalog && MonsterCatalog.RARITIES[this.petState.rarity]) || { mult: 1.0 };
       const enemyRar = (window.MonsterCatalog && MonsterCatalog.RARITIES[otherPet.rarity]) || { mult: 1.0 };
       const myPower = Math.round(((this.petState.stage * 35) + this.petState.health) * myRar.mult);
@@ -108,11 +112,11 @@ class GhostSocialEngine {
         this.petState.coins = (this.petState.coins || 0) + rewardCoins;
         this.onGainXP(35);
         this.onFX(`⚔️ VICTORIA +🟡${rewardCoins}`);
-        this.onLog(`¡Victoria (${myPower} vs ${enemyPower}) sobre ${otherPet.name}! +35 XP y +${rewardCoins} monedas.`);
+        this.onLog(`¡Victoria sobre ${otherPet.name}! +35 XP y +${rewardCoins} monedas.`);
       } else {
         this.petState.health = Math.max(10, this.petState.health - 15);
         this.onFX('💥 DERROTA');
-        this.onLog(`Derrota (${myPower} vs ${enemyPower}) ante ${otherPet.name}. Salud -15%.`);
+        this.onLog(`Derrota ante ${otherPet.name}. Salud -15%.`);
       }
     } else if (mode === 'PLAY') {
       this.onGainXP(15);
