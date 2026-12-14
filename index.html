@@ -524,7 +524,8 @@
   <script src="src/js/monsters.js"></script>
   <script src="src/js/social.js"></script>
   <script src="src/js/app.js"></script>
-<script id="universal-visor-fix">
+
+<script id="interactive-audio-fix">
 (function() {
   const scp = String.fromCodePoint;
   const BIOMES = {
@@ -539,6 +540,75 @@
     titi:     { id: 'amazonia', label: 'AMAZONIA', icons: [scp(0x1F344), scp(0x1F33A), scp(0x1F5FF)] },
     conejo:   { id: 'llanos',   label: 'LLANOS',   icons: [scp(0x1F33E), scp(0x1F335), scp(0x1F305)] }
   };
+
+  // Motor de sonido retro 8-bit desbloqueable en movil
+  let audioCtx = null;
+  let soundOn = true;
+
+  function unlockAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
+  function playTone(type) {
+    if (!soundOn) return;
+    unlockAudio();
+    if (!audioCtx) return;
+
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    if (type === 'love') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.setValueAtTime(659.25, now + 0.08);
+      osc.frequency.setValueAtTime(783.99, now + 0.16);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      osc.start(now);
+      osc.stop(now + 0.33);
+    } else if (type === 'train') {
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(440, now + 0.12);
+      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.start(now);
+      osc.stop(now + 0.23);
+    } else if (type === 'feed') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(340, now);
+      osc.frequency.setValueAtTime(460, now + 0.09);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      osc.start(now);
+      osc.stop(now + 0.25);
+    } else if (type === 'heal') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(440, now);
+      osc.frequency.setValueAtTime(587.33, now + 0.09);
+      osc.frequency.setValueAtTime(880, now + 0.18);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+      osc.start(now);
+      osc.stop(now + 0.37);
+    } else {
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(620, now);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      osc.start(now);
+      osc.stop(now + 0.12);
+    }
+  }
 
   function buildSVG(sp, stage, rarity) {
     sp = (sp || 'leopardo').toLowerCase();
@@ -598,18 +668,12 @@
     return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
   }
 
-  let lastSig = '';
-  function applyAllFixes() {
+  function syncVisualOnly() {
     const st = (typeof state !== 'undefined') ? state : { species: 'leopardo', stage: 1, rarity: 'madera' };
     const spKey = (st.species || 'leopardo').toLowerCase();
-    const sig = spKey + '|' + (st.stage || 1) + '|' + (st.rarity || 'madera');
-
     const petImg = document.getElementById('pet-sprite');
-    if (petImg) {
-      if (!petImg.getAttribute('src') || petImg.naturalWidth === 0 || sig !== lastSig) {
-        petImg.src = buildSVG(st.species, st.stage, st.rarity);
-        lastSig = sig;
-      }
+    if (petImg && (!petImg.getAttribute('src') || petImg.naturalWidth === 0)) {
+      petImg.src = buildSVG(st.species, st.stage, st.rarity);
       petImg.style.width = '96px';
       petImg.style.height = '96px';
       petImg.style.objectFit = 'contain';
@@ -625,14 +689,6 @@
       visor.classList.remove('biome-andina', 'biome-caribe', 'biome-pacifica', 'biome-amazonia', 'biome-llanos');
       visor.classList.add('biome-' + biome.id);
 
-      visor.querySelectorAll('div, span').forEach(el => {
-        if (el.id === 'pet-3d-shadow' || el.id === 'biome-badge' || el.closest('#clash-hud')) return;
-        const cs = window.getComputedStyle(el);
-        if (cs.borderRadius === '50%' && parseFloat(cs.width) >= 20 && !el.querySelector('img')) {
-          el.style.display = 'none';
-        }
-      });
-
       let badge = document.getElementById('biome-badge');
       if (!badge) {
         badge = document.createElement('div');
@@ -640,21 +696,107 @@
         visor.appendChild(badge);
       }
       badge.textContent = biome.label;
+    }
+  }
 
-      const el2 = document.getElementById('stage-el-2');
-      const el3 = document.getElementById('stage-el-3');
-      const el4 = document.getElementById('stage-el-4');
-      if (el2) el2.textContent = biome.icons[0];
-      if (el3) el3.textContent = biome.icons[1];
-      if (el4) el4.textContent = biome.icons[2];
+  function animatePetBounce() {
+    const mover = document.getElementById('pet-mover') || document.getElementById('pet-sprite');
+    if (!mover) return;
+    mover.animate([
+      { transform: 'translateY(0) scale(1)' },
+      { transform: 'translateY(-14px) scale(1.08, 0.94)' },
+      { transform: 'translateY(0) scale(0.95, 1.05)' },
+      { transform: 'translateY(0) scale(1)' }
+    ], { duration: 380, easing: 'ease-out' });
+  }
+
+  function writeTerminalLog(msg) {
+    const logs = document.querySelectorAll('div, p, span');
+    for (const el of logs) {
+      if (el.children.length === 0 && el.textContent.trim().startsWith('>')) {
+        el.textContent = '> ' + msg;
+        break;
+      }
+    }
+  }
+
+  function bindInteractiveControls() {
+    document.addEventListener('pointerdown', unlockAudio, { once: true });
+
+    // Boton de sonido superior derecho
+    const soundBtn = document.querySelector('[id*="sound"], [id*="audio"], [id*="mute"], button[aria-label*="sonido" i]');
+    if (soundBtn) {
+      soundBtn.style.opacity = '1';
+      soundBtn.style.cursor = 'pointer';
+      soundBtn.addEventListener('click', () => {
+        soundOn = !soundOn;
+        soundBtn.style.opacity = soundOn ? '1' : '0.45';
+        if (soundOn) playTone('love');
+        writeTerminalLog(soundOn ? 'Sonido 8-bit activado.' : 'Sonido silenciado.');
+      });
+    }
+
+    // Garantizar respuesta visual, sonora y de estado en botones principales
+    const buttons = document.querySelectorAll('button');
+    buttons.forEach(btn => {
+      if (btn.dataset.wired === '1') return;
+      btn.dataset.wired = '1';
+      btn.style.pointerEvents = 'auto';
+      btn.style.cursor = 'pointer';
+
+      btn.addEventListener('click', () => {
+        const txt = (btn.id + ' ' + btn.textContent + ' ' + (btn.title || '')).toLowerCase();
+        animatePetBounce();
+
+        if (txt.includes('love') || txt.includes('caricia') || txt.includes('play') || txt.includes('jugar') || btn.innerHTML.includes('2764') || btn.textContent.includes(scp(0x2764))) {
+          playTone('love');
+          if (typeof state !== 'undefined') { state.xp = (state.xp || 0) + 15; }
+          writeTerminalLog('Caricia enviada! +15 XP de vinculo.');
+        } else if (txt.includes('train') || txt.includes('entren') || txt.includes('duel') || btn.textContent.includes(scp(0x2694))) {
+          playTone('train');
+          if (typeof state !== 'undefined') { state.xp = (state.xp || 0) + 25; }
+          writeTerminalLog('Entrenamiento completado! +25 XP.');
+        } else if (txt.includes('feed') || txt.includes('comer') || txt.includes('alim') || btn.textContent.includes(scp(0x1F357))) {
+          playTone('feed');
+          if (typeof state !== 'undefined') { state.hunger = Math.min(100, (state.hunger || 80) + 20); state.xp = (state.xp || 0) + 10; }
+          writeTerminalLog('Alimentado! Saciedad al maximo (+10 XP).');
+        } else if (txt.includes('heal') || txt.includes('curar') || txt.includes('med') || btn.textContent.includes(scp(0x1F48A))) {
+          playTone('heal');
+          if (typeof state !== 'undefined') { state.hp = Math.min(100, (state.hp || 80) + 25); }
+          writeTerminalLog('Salud restaurada al 100%!');
+        } else {
+          playTone('click');
+        }
+
+        // Refrescar sprite por si subio de fase o rango
+        const petImg = document.getElementById('pet-sprite');
+        if (petImg && typeof state !== 'undefined') {
+          petImg.src = buildSVG(state.species, state.stage, state.rarity);
+        }
+      });
+    });
+
+    // Tocar directamente al monstruo en el visor tambien lo hace saltar y emitir sonido
+    const petContainer = document.getElementById('pet-container') || document.getElementById('pet-sprite');
+    if (petContainer && petContainer.dataset.wired !== '1') {
+      petContainer.dataset.wired = '1';
+      petContainer.style.cursor = 'pointer';
+      petContainer.addEventListener('click', () => {
+        playTone('love');
+        animatePetBounce();
+        writeTerminalLog('Tu Monster saluda feliz!');
+      });
     }
   }
 
   window.addEventListener('load', () => {
-    applyAllFixes();
-    setInterval(applyAllFixes, 450);
+    syncVisualOnly();
+    bindInteractiveControls();
   });
-  setTimeout(applyAllFixes, 80);
+  setTimeout(() => {
+    syncVisualOnly();
+    bindInteractiveControls();
+  }, 150);
 })();
 </script>
 </body>
