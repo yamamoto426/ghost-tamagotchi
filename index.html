@@ -334,6 +334,43 @@
     to { transform: scale(1.12); box-shadow: 0 0 24px rgba(250, 204, 21, 0.95); }
   }
 </style>
+<style id="stage-progression-styles">
+  .stage-elements {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 3;
+    overflow: hidden;
+  }
+
+  .stage-item {
+    position: absolute;
+    bottom: 6%;
+    opacity: 0;
+    transform: translateY(18px) scale(0.85);
+    transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45));
+  }
+
+  .stage-2 .stage-item.stage-min-2,
+  .stage-3 .stage-item.stage-min-2,
+  .stage-3 .stage-item.stage-min-3,
+  .stage-4 .stage-item.stage-min-2,
+  .stage-4 .stage-item.stage-min-3,
+  .stage-4 .stage-item.stage-min-4 {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  .stage-rock { left: 10%; font-size: 1.55rem; }
+  .stage-flora { right: 12%; font-size: 1.75rem; }
+  .stage-statue { left: 22%; bottom: 26%; font-size: 1.35rem; animation: floatTotem 3s ease-in-out infinite; }
+
+  @keyframes floatTotem {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+  }
+</style>
 </head>
 <body>
   <main class="device-casing">
@@ -355,6 +392,11 @@
     </div>
 
     <section class="screen-bezel">
+    <div class="stage-elements">
+      <div class="stage-item stage-min-2 stage-rock" id="stage-el-2">&#129704;</div>
+      <div class="stage-item stage-min-3 stage-flora" id="stage-el-3">&#127807;</div>
+      <div class="stage-item stage-min-4 stage-statue" id="stage-el-4">&#10024;</div>
+    </div>
       <div class="screen env-park" id="screen">
         <div class="hud-top">
           <span>HP:<strong id="hud-health">100</strong>%</span>
