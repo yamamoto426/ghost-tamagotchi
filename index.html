@@ -3,17 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Colombia Monster Tamagotchi v4.0</title>
+  <title>Colombia Monster Tamagotchi v5.0</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="src/css/style.css?v=4.2" />
+  <link rel="stylesheet" href="src/css/style.css?v=5.0" />
 </head>
 <body>
   <main class="device-frame">
     <header class="top-bar">
       <div class="status-pill">
         <span class="dot-live"></span>
-        <span>MONSTER-CO v4.0</span>
-        <span class="offline-badge">OFFLINE OK</span>
+        <span>MONSTER-CO v5.0</span>
       </div>
       <div class="top-right">
         <div class="coin-pill">&#x1FA99; <span id="ui-coins">150</span></div>
@@ -26,22 +25,13 @@
       <div id="ui-stage" class="stage-badge">FASE 1: CRIA</div>
     </div>
 
-    <section id="screen" class="biome-amazonia stage-1">
+    <section id="screen" class="stage-1">
       <div class="hud-top">
         <span id="hud-hp" class="hud-tag">HP:100%</span>
         <span id="hud-mood" class="hud-tag">NORMAL</span>
         <span id="hud-fd" class="hud-tag">FD:85%</span>
       </div>
-
-      <div id="ui-props" class="scenery-props"></div>
-
-      <div class="arena-stage">
-        <div id="pet-mover">
-          <div id="ui-alert" class="alert-bubble">!</div>
-          <img id="pet-sprite" alt="Tu Monster" />
-        </div>
-      </div>
-
+      <canvas id="scene" width="128" height="112" aria-label="Habitacion de tu mascota"></canvas>
       <div id="ui-biome" class="biome-pill">AMAZONIA</div>
     </section>
 
@@ -49,13 +39,14 @@
       <div class="action-grid">
         <button id="btn-love" class="action-btn btn-love" title="Acariciar">&#x2764;&#xFE0F;</button>
         <button id="btn-train" class="action-btn btn-train" title="Entrenar">&#x2694;&#xFE0F;</button>
-        <button id="btn-feed" class="action-btn btn-feed" title="Alimentar">&#x1F357;</button>
+        <button id="btn-feed" class="action-btn btn-feed" title="Alimentar">&#x1F34E;</button>
         <button id="btn-heal" class="action-btn btn-heal" title="Curar">&#x1F48A;</button>
       </div>
       <div class="secondary-grid">
-        <button id="btn-dex" class="sec-btn">&#x1F3C6; MONSTERDEX</button>
-        <button id="btn-connect" class="sec-btn">&#x1F4E1; CONECTAR</button>
+        <button id="btn-dex" class="sec-btn">&#x1F3C6; Monsterdex</button>
+        <button id="btn-chat" class="sec-btn">&#x1F4AC; Chat IA</button>
       </div>
+      <p class="hint">Toca a tu mascota, la chimenea, el librero, la planta o la ventana.</p>
     </section>
 
     <section class="stats-box">
@@ -88,32 +79,55 @@
   <div id="modal-dex" class="modal-overlay">
     <div class="modal-card">
       <div class="modal-head">
-        <h3>&#x1F3C6; MONSTERDEX COLOMBIA</h3>
+        <h3>&#x1F3C6; Monsterdex Colombia</h3>
         <button id="close-dex" class="close-btn">X</button>
       </div>
-      <div id="dex-grid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-height:310px;overflow-y:auto;"></div>
+      <div id="dex-grid" class="dex-grid"></div>
     </div>
   </div>
 
-  <!-- Modal Conectar -->
-  <div id="modal-connect" class="modal-overlay">
-    <div class="modal-card">
+  <!-- Modal Chat IA + Tareas -->
+  <div id="modal-chat" class="modal-overlay">
+    <div class="modal-card chat-card">
       <div class="modal-head">
-        <h3>&#x1F4E1; CONECTAR / ARENA</h3>
-        <button id="close-connect" class="close-btn">X</button>
+        <h3 id="chat-title">&#x1F4AC; Chat</h3>
+        <div class="head-actions">
+          <button id="chat-settings" class="close-btn" aria-label="Configurar">&#x2699;&#xFE0F;</button>
+          <button id="close-chat" class="close-btn" aria-label="Cerrar">X</button>
+        </div>
       </div>
-      <div style="background:#090d16;border:1px solid #1e293b;border-radius:10px;padding:10px;text-align:center;margin-bottom:10px;">
-        <div style="font-size:10px;color:#94a3b8;">CODIGO DE SALA</div>
-        <div id="room-code" style="font-size:18px;font-weight:bold;color:#38bdf8;margin:4px 0;">MCO-0000</div>
+
+      <div id="chat-config" class="chat-config" hidden>
+        <label for="api-url">URL de tu Worker (chat IA)</label>
+        <div class="chat-input-row">
+          <input id="api-url" type="url" placeholder="https://mi-worker.usuario.workers.dev" autocomplete="off" />
+          <button id="api-save" class="send-btn">Guardar</button>
+        </div>
       </div>
-      <div style="display:flex;gap:8px;margin-bottom:10px;">
-        <input id="rival-input" placeholder="Codigo rival" style="flex:1;background:#090d16;border:1px solid #334155;border-radius:8px;padding:8px;color:#fff;font-family:inherit;font-size:12px;" />
-        <button id="btn-duel" style="background:#0284c7;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-weight:bold;cursor:pointer;">DUELO</button>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="chat">Chat</button>
+        <button class="tab" data-tab="tasks">Tareas <span id="task-count"></span></button>
       </div>
-      <button id="btn-arena" style="width:100%;background:#16a34a;color:#fff;border:none;border-radius:10px;padding:10px;font-weight:bold;cursor:pointer;">ENTRENAR EN ARENA (+40 XP)</button>
+
+      <div id="tab-chat" class="tab-pane">
+        <div id="chat-log" class="chat-log"></div>
+        <div class="chat-input-row">
+          <input id="chat-input" type="text" placeholder="Escribe algo..." maxlength="500" autocomplete="off" />
+          <button id="chat-send" class="send-btn">Enviar</button>
+        </div>
+      </div>
+
+      <div id="tab-tasks" class="tab-pane" hidden>
+        <div class="chat-input-row">
+          <input id="task-input" type="text" placeholder="Nueva tarea..." maxlength="120" autocomplete="off" />
+          <button id="task-add" class="send-btn">Agregar</button>
+        </div>
+        <ul id="task-list" class="task-list"></ul>
+      </div>
     </div>
   </div>
 
-  <script src="src/js/app.js?v=4.2"></script>
+  <script src="src/js/app.js?v=5.0"></script>
 </body>
 </html>

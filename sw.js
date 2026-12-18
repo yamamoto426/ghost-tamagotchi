@@ -1,5 +1,5 @@
-const CACHE_NAME = 'monster-co-clean-v1797214850';
-const ASSETS = ['./', './index.html', './src/css/style.css?v=4.2', './src/js/app.js?v=4.2', './manifest.json'];
+const CACHE_NAME = 'monster-co-v5-0';
+const ASSETS = ['./', './index.html', './src/css/style.css?v=5.0', './src/js/app.js?v=5.0', './manifest.json'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();
