@@ -1,78 +1,13 @@
-/* Monster-CO v5.0 - Habitacion pixel art + Chat IA con tareas */
+/* Monster-CO v6.0 - Evolucion individual, retos, nombres y cuartos tematicos */
 (function () {
   'use strict';
 
-  const BULLET = '\u2022';
-  const W = 128, H = 112;        // resolucion logica de la escena
-  const WALL_Y = 72;             // donde termina la pared
-  const FLOOR_Y = 100;           // linea de los pies de la mascota
-  const API_URL_KEY = 'monster_co_api_url';
+  const MC = window.MC;
+  const SPECIES = MC.SPECIES;
+  const W = MC.W, H = MC.H, FLOOR_Y = MC.FLOOR_Y;
   const STATE_KEY = 'monster_co_v4_state';
-
-  const STAGE_NAMES = ['FASE 1: CRIA', 'FASE 2: JUVENIL', 'FASE 3: ADULTO', 'FASE 4: APEX'];
-  const RARITIES = ['MADERA', 'COBRE', 'PLATA', 'ORO', 'GOLDEN'];
-  const RARITY_GEM = ['#a66a2c', '#e2762c', '#d9e1ea', '#f5c842', '#fff3a0'];
-
-  /* ---------- ESPECIES ---------- */
-  const SPECIES_DATA = {
-    leopardo:  { name: 'LEOPARDO',     biome: 'amazonia', biomeLabel: 'AMAZONIA', ear: 'pointy', body: '#e8a838', sec: '#5a3318', belly: '#fbe4b0', cheek: '#e0705a',
-                 marks: [[5,5,'s'],[9,5,'s'],[7,6,'s'],[3,12,'s'],[12,12,'s'],[3,6,'s'],[12,6,'s']] },
-    oso:       { name: 'OSO ANTEOJOS', biome: 'andina',   biomeLabel: 'ANDINA',   ear: 'round',  body: '#35302f', sec: '#efe0c0', belly: '#efe0c0', cheek: '#8a5a4a', line: '#120c0b', dark: true,
-                 marks: [[6,9,'l'],[7,9,'l'],[8,9,'l'],[9,9,'l'],[6,10,'l'],[7,10,'l'],[8,10,'l'],[9,10,'l'],[3,7,'l'],[12,7,'l']] },
-    condor:    { name: 'CONDOR',       biome: 'andina',   biomeLabel: 'ANDINA',   ear: 'crest',  body: '#2a3441', sec: '#e5e7eb', belly: '#cfd5dd', cheek: '#2a3441', beak: true, line: '#120c0b', dark: true,
-                 marks: [[4,12,'w'],[5,12,'w'],[6,12,'w'],[7,12,'w'],[8,12,'w'],[9,12,'w'],[10,12,'w'],[11,12,'w'],[3,13,'s'],[12,13,'s']] },
-    guacamaya: { name: 'GUACAMAYA',    biome: 'caribe',   biomeLabel: 'CARIBE',   ear: 'crest',  body: '#d62d2d', sec: '#2563eb', belly: '#f6c344', cheek: '#d62d2d', beak: true,
-                 marks: [[3,11,'s'],[3,12,'s'],[3,13,'s'],[12,11,'s'],[12,12,'s'],[12,13,'s'],[5,7,'w'],[10,7,'w']] },
-    capibara:  { name: 'CAPIBARA',     biome: 'caribe',   biomeLabel: 'CARIBE',   ear: 'round',  body: '#a8703c', sec: '#6b4220', belly: '#d4a574', cheek: '#c4684a',
-                 marks: [[7,10,'s'],[8,10,'s'],[6,5,'s'],[9,5,'s']] },
-    loro:      { name: 'LORO',         biome: 'pacifica', biomeLabel: 'PACIFICA', ear: 'crest',  body: '#2fa84f', sec: '#1f7a3a', belly: '#fde047', cheek: '#2fa84f', beak: true,
-                 marks: [[3,11,'s'],[3,12,'s'],[12,11,'s'],[12,12,'s'],[5,5,'y'],[10,5,'y']] },
-    titi:      { name: 'TITI',         biome: 'amazonia', biomeLabel: 'AMAZONIA', ear: 'round',  body: '#c9772e', sec: '#fff4e0', belly: '#ffe3b8', cheek: '#e0705a',
-                 marks: [[6,9,'l'],[7,9,'l'],[8,9,'l'],[9,9,'l'],[6,10,'l'],[9,10,'l'],[3,6,'w'],[12,6,'w']] },
-    conejo:    { name: 'CONEJO',       biome: 'llanos',   biomeLabel: 'LLANOS',   ear: 'tall',   body: '#f5b5d3', sec: '#d9608f', belly: '#fff0f6', cheek: '#e8708f',
-                 marks: [[7,10,'s'],[8,10,'s']] },
-    pinscher:  { name: 'PINSCHER',     biome: 'andina',   biomeLabel: 'ANDINA',   ear: 'pointy', body: '#3b2f2a', sec: '#c27a30', belly: '#c27a30', cheek: '#8a5a3a', line: '#120c0b', dark: true,
-                 marks: [[4,6,'y'],[11,6,'y'],[6,10,'s'],[9,10,'s']] },
-    pitbull:   { name: 'PITBULL',      biome: 'pacifica', biomeLabel: 'PACIFICA', ear: 'pointy', body: '#8a94a3', sec: '#3a4150', belly: '#f3f4f6', cheek: '#d98a8a',
-                 marks: [[7,5,'l'],[8,5,'l'],[7,6,'l'],[8,6,'l']] }
-  };
-
-  /* ---------- SPRITES 16x16 (cada caracter = 1 pixel) ---------- */
-  // o contorno, b cuerpo, s secundario, l vientre, k ojos, w blanco, c mejilla, r rojo, y amarillo, u lagrima, a pico
-  const EARS = {
-    pointy: ['..oo........oo..', '..oso......oso..', '..osbo....obso..', '...obbo..obbo...'],
-    round:  ['................', '................', '...ooo....ooo...', '..obbbo..obbbo..'],
-    tall:   ['...oooo..oooo...', '...olbo..oblo...', '...olbo..oblo...', '...olbo..oblo...'],
-    crest:  ['................', '.......oo.......', '......oyyo......', '.....oyssyo.....']
-  };
-  const BASE = [
-    '....oooooooo....',
-    '...obbbbbbbbo...',
-    '..obbbbbbbbbbo..',
-    '..obbbbbbbbbbo..',
-    '..obbbbbbbbbbo..',
-    '..obbbbbbbbbbo..',
-    '..obbbbbbbbbbo..',
-    '..obbbllllbbbo..',
-    '..obbllllllbbo..',
-    '..obbllllllbbo..',
-    '...oobbbbbboo...',
-    '....oooooooo....'
-  ];
-  const EYES_OPEN  = [[4,8,'k'],[5,8,'w'],[4,9,'k'],[5,9,'k'],[11,8,'k'],[10,8,'w'],[11,9,'k'],[10,9,'k']];
-  const EYES_BLINK = [[4,9,'k'],[5,9,'k'],[10,9,'k'],[11,9,'k']];
-  const EYES_HAPPY = [[4,9,'k'],[5,8,'k'],[6,9,'k'],[9,9,'k'],[10,8,'k'],[11,9,'k']];
-  const MOUTH_NORMAL = [[6,10,'m'],[7,11,'m'],[8,11,'m'],[9,10,'m']];
-  const MOUTH_HAPPY  = [[6,10,'m'],[7,10,'m'],[8,10,'m'],[9,10,'m'],[7,11,'r'],[8,11,'r']];
-  const MOUTH_SAD    = [[6,11,'m'],[7,10,'m'],[8,10,'m'],[9,11,'m']];
-  const MOUTH_ANGRY  = [[6,10,'m'],[7,11,'m'],[8,10,'m'],[9,11,'m']];
-  const BEAK         = [[7,10,'y'],[8,10,'y'],[7,11,'y'],[8,11,'a']];
-  const BROWS_SAD    = [[3,7,'k'],[4,7,'k'],[5,6,'k'],[12,7,'k'],[11,7,'k'],[10,6,'k']];
-  const BROWS_ANGRY  = [[3,6,'k'],[4,6,'k'],[5,7,'k'],[12,6,'k'],[11,6,'k'],[10,7,'k']];
-  const CHEEKS = [[3,10,'c'],[4,10,'c'],[3,11,'c'],[4,11,'c'],[11,10,'c'],[12,10,'c'],[11,11,'c'],[12,11,'c']];
-  const TEARS  = [[4,10,'u'],[11,10,'u']];
-  const SCARF  = [[4,12,'r'],[5,12,'r'],[6,12,'r'],[7,12,'r'],[8,12,'r'],[9,12,'r'],[10,12,'r'],[11,12,'r'],[11,13,'r']];
-  const CROWN  = [[5,2,'y'],[7,2,'y'],[8,2,'y'],[10,2,'y'],[5,3,'y'],[6,3,'y'],[7,3,'y'],[8,3,'y'],[9,3,'y'],[10,3,'y']];
+  const BULLET = '\u2022';
+  const MAX_NAME = 12;
 
   const PATTERNS = {
     heart: ['.x.x.', 'xxxxx', 'xxxxx', '.xxx.', '..x..'],
@@ -82,245 +17,42 @@
     bang:  ['.xxx.', '.xxx.', '..x..', '.....', '..x..']
   };
 
-  const spriteCache = new Map();
-  function makeCanvas(w, h) {
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    return c;
-  }
-
-  function getSprite(key, stage, mood, blink) {
-    const ck = key + '|' + (stage >= 3 ? 3 : (stage >= 2 ? 2 : 1)) + '|' + mood + '|' + (blink ? 1 : 0);
-    if (spriteCache.has(ck)) return spriteCache.get(ck);
-    const sp = SPECIES_DATA[key] || SPECIES_DATA.leopardo;
-    const g = [];
-    for (let y = 0; y < 16; y++) g.push(new Array(16).fill('.'));
-    EARS[sp.ear].forEach((row, y) => { for (let x = 0; x < 16; x++) g[y][x] = row[x]; });
-    BASE.forEach((row, i) => { for (let x = 0; x < 16; x++) g[i + 4][x] = row[x]; });
-
-    const putBody = (arr) => arr.forEach(([x, y, c]) => { if (g[y][x] === 'b' || g[y][x] === 'l') g[y][x] = c; });
-    const putFace = (arr) => arr.forEach(([x, y, c]) => { if (g[y][x] !== 'o' && g[y][x] !== '.') g[y][x] = c; });
-    const putAny = (arr) => arr.forEach(([x, y, c]) => { g[y][x] = c; });
-
-    putBody(sp.marks || []);
-
-    let eyes = EYES_OPEN, mouth = MOUTH_NORMAL, brows = [], cheeks = CHEEKS, tears = [];
-    if (mood === 'happy') { eyes = EYES_HAPPY; mouth = MOUTH_HAPPY; }
-    else if (mood === 'sad') { mouth = MOUTH_SAD; brows = BROWS_SAD; cheeks = []; tears = TEARS; }
-    else if (mood === 'angry') { mouth = MOUTH_ANGRY; brows = BROWS_ANGRY; }
-    else if (blink) { eyes = EYES_BLINK; }
-    if (sp.beak) { mouth = BEAK; cheeks = []; }
-
-    putFace(cheeks);
-    putFace(eyes);
-    putFace(brows);
-    putFace(mouth);
-    putFace(tears);
-    if (stage >= 2) putFace(SCARF);
-    if (stage >= 3) putAny(CROWN);
-
-    const pal = {
-      o: sp.line || '#3b2418', b: sp.body, s: sp.sec, l: sp.belly,
-      k: sp.dark ? '#f4efe6' : '#2a1810', w: sp.dark ? '#15100d' : '#fffdf5', m: '#2a1810',
-      c: sp.cheek, r: '#e0505a', y: '#f6c344', u: '#7cc4f0', a: '#e08a2a'
-    };
-    const c = makeCanvas(16, 16);
-    const ctx = c.getContext('2d');
-    for (let y = 0; y < 16; y++) {
-      for (let x = 0; x < 16; x++) {
-        const ch = g[y][x];
-        if (ch !== '.' && pal[ch]) { ctx.fillStyle = pal[ch]; ctx.fillRect(x, y, 1, 1); }
-      }
-    }
-    spriteCache.set(ck, c);
-    return c;
-  }
-
-  /* ---------- ESCENA ESTATICA (habitacion) ---------- */
-  function px(g, x, y, w, h, c) { g.fillStyle = c; g.fillRect(x, y, w, h); }
-  function ell(g, cx, cy, rx, ry, c) {
-    g.fillStyle = c;
-    for (let dy = -ry; dy <= ry; dy++) {
-      const t = ry ? dy / ry : 0;
-      const hw = Math.round(rx * Math.sqrt(1 - t * t));
-      g.fillRect(cx - hw, cy + dy, hw * 2, 1);
-    }
-  }
-  function drawSprite(g, pattern, x, y, colors) {
-    pattern.forEach((row, j) => {
-      for (let i = 0; i < row.length; i++) {
-        const ch = row[i];
-        if (ch !== '.') { g.fillStyle = colors[ch] || colors.x; g.fillRect(x + i, y + j, 1, 1); }
-      }
-    });
-  }
-
-  const BIOME_VIEW = {
-    amazonia: { type: 'hills', sky: '#a9d3a8', far: '#6fa56f', near: '#3f7a4f', sun: '#fff2b8' },
-    andina:   { type: 'peaks', sky: '#bcd0e2', far: '#8fa3b8', near: '#6d8299', sun: '#fff7d6' },
-    caribe:   { type: 'sea',   sky: '#a8dcea', far: '#4fb3c9', near: '#e8d28a', sun: '#fff2b8' },
-    pacifica: { type: 'hills', sky: '#a9d4c4', far: '#4f9a86', near: '#2f7a6a', sun: '#f4f1c8' },
-    llanos:   { type: 'hills', sky: '#f2cf9a', far: '#c9a24a', near: '#8f9a3a', sun: '#fff0c0' }
-  };
-
-  function landscape(g, x, y, w, h, biome) {
-    const v = BIOME_VIEW[biome] || BIOME_VIEW.amazonia;
-    px(g, x, y, w, h, v.sky);
-    px(g, x + w - 9, y + 3, 4, 4, v.sun);
-    if (v.type === 'peaks') {
-      for (let i = 0; i < w; i++) {
-        const hh = 5 + (8 - Math.abs((i % 16) - 8));
-        px(g, x + i, y + h - hh, 1, hh, v.far);
-        if (hh > 11) px(g, x + i, y + h - hh, 1, 2, '#f4f7fa');
-      }
-      for (let i = 0; i < w; i++) px(g, x + i, y + h - 3 - Math.round(Math.sin(i / 3) * 1), 1, 4, v.near);
-    } else if (v.type === 'sea') {
-      px(g, x, y + Math.round(h * 0.55), w, h - Math.round(h * 0.55), v.far);
-      for (let i = 2; i < w - 3; i += 7) px(g, x + i, y + Math.round(h * 0.65) + (i % 3) * 2, 3, 1, '#d6f1f7');
-      px(g, x, y + h - 3, w, 3, v.near);
-    } else {
-      for (let i = 0; i < w; i++) {
-        const hh = 6 + Math.round(Math.sin(i / 5) * 3 + Math.sin(i / 2.7) * 1.2);
-        px(g, x + i, y + h - hh, 1, hh, v.far);
-      }
-      for (let i = 0; i < w; i++) {
-        const hh = 3 + Math.round(Math.sin((i + 4) / 4) * 2);
-        px(g, x + i, y + h - hh, 1, hh, v.near);
-      }
-    }
-  }
-
-  function buildScene(biome) {
-    const c = makeCanvas(W, H);
-    const g = c.getContext('2d');
-
-    // pared
-    px(g, 0, 0, W, WALL_Y, '#d6cab4');
-    px(g, 0, 0, W, 6, '#cdbfa6');
-    for (let i = 0; i < 46; i++) px(g, (i * 37) % W, ((i * 53) % 58) + 6, 1, 1, '#cbbda5');
-    px(g, 0, WALL_Y - 4, W, 4, '#a77b4a');
-    px(g, 0, WALL_Y - 4, W, 1, '#c49a62');
-
-    // piso de madera
-    px(g, 0, WALL_Y, W, H - WALL_Y, '#b9803f');
-    for (let y = WALL_Y, row = 0; y < H; y += 6, row++) {
-      px(g, 0, y, W, 1, '#8f5f2b');
-      px(g, 0, y + 1, W, 1, '#c68d4a');
-      const off = (row % 2) * 16;
-      for (let x = off; x < W; x += 32) px(g, x, y, 1, 6, '#9c6a32');
-    }
-
-    // alfombra
-    ell(g, 64, 92, 40, 9, '#e0b070');
-    ell(g, 64, 92, 37, 7, '#a8553f');
-    ell(g, 64, 92, 28, 4, '#b8634b');
-
-    // chimenea de ladrillo
-    px(g, 2, 40, 28, 32, '#b0603f');
-    for (let y = 40, r = 0; y < 72; y += 4, r++) {
-      px(g, 2, y, 28, 1, '#8b4a32');
-      for (let x = 2 + (r % 2) * 4; x < 30; x += 8) px(g, x, y, 1, 4, '#8b4a32');
-    }
-    px(g, 8, 48, 16, 24, '#2a1410');
-    px(g, 8, 48, 16, 2, '#1a0c09');
-    px(g, 7, 48, 1, 24, '#6f3a28');
-    px(g, 24, 48, 1, 24, '#6f3a28');
-    px(g, 0, 36, 33, 4, '#7a4a2a');
-    px(g, 0, 36, 33, 1, '#a06a3c');
-    px(g, 0, 70, 33, 3, '#8d8478');
-    px(g, 0, 70, 33, 1, '#b3aa9c');
-    px(g, 10, 66, 12, 3, '#4a2c16');
-    px(g, 12, 64, 8, 2, '#5e3a1e');
-
-    // cuadro sobre la chimenea
-    px(g, 4, 10, 20, 24, '#8a5a2b');
-    px(g, 5, 11, 18, 22, '#c98f4a');
-    px(g, 6, 12, 16, 20, '#8a5a2b');
-    landscape(g, 7, 13, 14, 18, biome);
-
-    // planta en la repisa
-    px(g, 25, 31, 6, 5, '#d98a2b');
-    px(g, 25, 31, 6, 1, '#f0a949');
-    px(g, 26, 24, 1, 7, '#3f7a3f');
-    px(g, 28, 22, 1, 9, '#4f9a4f');
-    px(g, 30, 25, 1, 6, '#3f7a3f');
-    px(g, 25, 23, 2, 2, '#4f9a4f');
-    px(g, 28, 20, 2, 3, '#5fb05f');
-    px(g, 30, 24, 2, 2, '#4f9a4f');
-
-    // ventana central
-    px(g, 46, 14, 36, 30, '#8a5a2b');
-    px(g, 47, 15, 34, 28, '#c98f4a');
-    px(g, 49, 17, 30, 24, '#8a5a2b');
-    landscape(g, 50, 18, 28, 22, biome);
-    px(g, 63, 18, 2, 22, '#8a5a2b');
-    px(g, 50, 28, 28, 2, '#8a5a2b');
-    px(g, 44, 44, 40, 3, '#a06a3c');
-    px(g, 44, 44, 40, 1, '#c98f4a');
-
-    // librero
-    px(g, 92, 18, 36, 54, '#6e4223');
-    let seed = 7;
-    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
-    const bookColors = ['#c0553a', '#e0a23a', '#4f7a9a', '#5a8f5a', '#8a5a9a', '#d9c39a', '#a8483a', '#3a5a7a'];
-    [18, 32, 46].forEach((top) => {
-      px(g, 93, top + 1, 34, 13, '#3d2415');
-      let x = 94;
-      while (x < 126) {
-        const bw = 3 + Math.floor(rnd() * 2);
-        const bh = 8 + Math.floor(rnd() * 4);
-        const col = bookColors[Math.floor(rnd() * bookColors.length)];
-        px(g, x, top + 14 - bh, Math.min(bw, 126 - x), bh, col);
-        px(g, x, top + 14 - bh, 1, bh, '#00000033');
-        x += bw + (rnd() < 0.2 ? 1 : 0);
-      }
-      px(g, 92, top + 14, 36, 3, '#5e3720');
-      px(g, 92, top + 14, 36, 1, '#8a5530');
-    });
-    px(g, 92, 18, 36, 1, '#8a5530');
-    px(g, 93, 61, 17, 11, '#5e3720');
-    px(g, 111, 61, 16, 11, '#5e3720');
-    px(g, 109, 65, 2, 3, '#d9b36a');
-    px(g, 92, 60, 36, 1, '#8a5530');
-
-    // planta con flor sobre el librero
-    px(g, 101, 10, 9, 8, '#d98a2b');
-    px(g, 101, 10, 9, 1, '#f0a949');
-    px(g, 102, 4, 1, 6, '#3f7a3f');
-    px(g, 105, 2, 1, 8, '#4f9a4f');
-    px(g, 108, 4, 1, 6, '#3f7a3f');
-    px(g, 100, 3, 3, 2, '#4f9a4f');
-    px(g, 108, 2, 3, 2, '#5fb05f');
-    px(g, 104, 0, 3, 2, '#e0505a');
-    px(g, 105, 0, 1, 1, '#f6c344');
-
-    // bandeja con taza
-    px(g, 98, 94, 16, 4, '#6e4223');
-    px(g, 98, 94, 16, 1, '#8a5530');
-    px(g, 103, 91, 6, 3, '#e8e4dc');
-    px(g, 104, 90, 4, 1, '#c98f4a');
-
-    return c;
-  }
-
-  /* ---------- ESTADO ---------- */
+  /* ---------- ESTADO (cada monster tiene su propio progreso) ---------- */
   function defaultState() {
-    return {
-      species: 'leopardo', rarityIndex: 0, stage: 1, hp: 100, hunger: 85, xp: 0, coins: 150,
-      mood: 'normal', sound: true, tasks: []
-    };
+    return { species: 'leopardo', coins: 150, hp: 100, hunger: 85, mood: 'normal', sound: true, monsters: {} };
+  }
+  function cleanMonster(m) {
+    const o = { stage: 1, xp: 0, qp: 0, name: '' };
+    if (m && typeof m === 'object') {
+      o.stage = Math.max(1, Math.min(MC.MAX_STAGE, parseInt(m.stage, 10) || 1));
+      o.xp = Math.max(0, Number(m.xp) || 0);
+      o.qp = Math.max(0, parseInt(m.qp, 10) || 0);
+      o.name = typeof m.name === 'string' ? m.name.slice(0, MAX_NAME) : '';
+    }
+    if (o.stage < MC.MAX_STAGE) o.xp = Math.min(o.xp, MC.NEED[o.stage - 1]);
+    else { o.xp = 0; o.qp = 0; }
+    return o;
   }
   function loadState() {
+    let s = defaultState();
     try {
       const raw = localStorage.getItem(STATE_KEY);
       if (raw) {
-        const s = Object.assign(defaultState(), JSON.parse(raw));
-        if (!Array.isArray(s.tasks)) s.tasks = [];
-        return s;
+        const old = JSON.parse(raw);
+        s = Object.assign(s, old);
+        if (!old.monsters && old.stage) {
+          // Migracion desde v4/v5: el progreso global pasa a la especie activa
+          s.monsters = {};
+          s.monsters[old.species || 'leopardo'] = { stage: Math.min(old.stage, 4), xp: 0, qp: 0, name: '' };
+        }
       }
     } catch (e) {}
-    return defaultState();
+    if (!SPECIES[s.species]) s.species = 'leopardo';
+    const cleaned = {};
+    Object.keys(SPECIES).forEach((k) => { if (s.monsters && s.monsters[k]) cleaned[k] = cleanMonster(s.monsters[k]); });
+    s.monsters = cleaned;
+    ['tasks', 'rarityIndex', 'stage', 'xp'].forEach((k) => { delete s[k]; });
+    return s;
   }
   function saveState() {
     try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -335,7 +67,23 @@
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingEnabled = false;
 
-  let sceneBiome = null;
+  const SP = () => SPECIES[state.species];
+  function mon(key) {
+    const k = key || state.species;
+    if (!state.monsters[k]) state.monsters[k] = cleanMonster(null);
+    return state.monsters[k];
+  }
+  const M = () => mon();
+  const petName = (key) => { const k = key || state.species; return mon(k).name || SPECIES[k].label; };
+  const needFor = (m) => MC.NEED[Math.min(m.stage, 4) - 1];
+  const curQuest = (m, sp) => (m.stage < MC.MAX_STAGE ? sp.evo.quests[m.stage - 1] : null);
+  const questDone = (m, sp) => { const q = curQuest(m, sp); return !q || m.qp >= q[1]; };
+  function questText(q) {
+    return MC.ACT_TEXT[q[0]] + ' ' + q[1] + (q[1] === 1 ? ' vez' : ' veces');
+  }
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+  let sceneRoom = null;
   let sceneImg = null;
 
   /* ---------- AUDIO 8-BIT ---------- */
@@ -361,7 +109,7 @@
       feed:  { type: 'triangle', f1: 340, f2: 510, dur: 0.24 },
       heal:  { type: 'sine',     f1: 440, f2: 880, dur: 0.34 },
       angry: { type: 'sawtooth', f1: 180, f2: 110, dur: 0.28 },
-      evo:   { type: 'square',   f1: 330, f2: 990, dur: 0.50 },
+      evo:   { type: 'square',   f1: 330, f2: 990, dur: 0.60 },
       click: { type: 'square',   f1: 600, f2: 650, dur: 0.10 }
     };
     const p = patterns[type] || patterns.click;
@@ -374,25 +122,54 @@
     osc.stop(now + p.dur + 0.02);
   }
 
+  /* ---------- DIBUJO AUXILIAR ---------- */
+  const px = MC.px, ell = MC.ell;
+  function drawPattern(pattern, x, y, colors) {
+    pattern.forEach((row, j) => {
+      for (let i = 0; i < row.length; i++) {
+        const ch = row[i];
+        if (ch !== '.') { ctx.fillStyle = colors[ch] || colors.x; ctx.fillRect(x + i, y + j, 1, 1); }
+      }
+    });
+  }
+
   /* ---------- MASCOTA EN ESCENA ---------- */
   const pet = {
     x: 64, dir: 1, target: 64, cb: null, mode: 'idle',
-    eatT: 0, blinkT: 0, nextBlink: 2.5, nextWander: 4, t: 0, box: { x: 0, y: 0, w: 32, h: 32 }
+    eatT: 0, blinkT: 0, nextBlink: 2.5, nextWander: 4, box: { x: 0, y: 0, w: 32, h: 32 }
   };
   let food = null;
+  let evo = null;            // evolucion en curso
   const particles = [];
   const zoneCooldown = {};
+  let sayTimer = null;
 
-  const clampX = (x) => Math.max(26, Math.min(102, x));
-  function spriteScale() { return state.stage >= 3 ? 3 : 2; }
+  const clampX = (x) => Math.max(34, Math.min(96, x));
+  function spriteInfo() {
+    const st = M().stage;
+    if (st >= 5) return { size: 32, scale: 2 };
+    return { size: 16, scale: st >= 3 ? 3 : 2 };
+  }
+  const busy = () => !!evo;
+
+  function say(text, ms) {
+    const el = $('ui-say');
+    el.textContent = '';
+    const b = document.createElement('b');
+    b.textContent = petName() + ': ';
+    el.appendChild(b);
+    el.appendChild(document.createTextNode(text));
+    el.classList.add('show');
+    if (sayTimer) clearTimeout(sayTimer);
+    sayTimer = setTimeout(() => el.classList.remove('show'), ms || 5200);
+  }
 
   function goTo(x, cb) {
-    if (pet.mode === 'eat') return;
+    if (pet.mode === 'eat' || evo) return;
     pet.target = clampX(x);
     pet.cb = cb || null;
     pet.mode = 'walk';
   }
-
   function burst(type, x, y, n, color) {
     for (let i = 0; i < n; i++) {
       particles.push({
@@ -406,7 +183,7 @@
 
   function dropFood() {
     if (food) { logMsg('Ya hay comida servida. Espera a que termine.'); return false; }
-    food = { x: clampX(34 + Math.random() * 60), y: 50, ty: FLOOR_Y - 8, eaten: false };
+    food = { x: clampX(36 + Math.random() * 56), y: 50, ty: FLOOR_Y - 8 };
     goTo(food.x, startEating);
     return true;
   }
@@ -421,15 +198,85 @@
     state.hunger = Math.min(100, state.hunger + 25);
     burst('heart', petMid(), petTop(), 3);
     setTemporaryMood('happy', 2000);
-    logMsg('Delicioso! Saciedad al ' + Math.round(state.hunger) + '% (+10 XP).');
-    gainXP(10);
+    logMsg('Delicioso! Saciedad al ' + Math.round(state.hunger) + '%.');
+    act('feed');
+  }
+
+  /* ---------- EVOLUCION: lenta, con retos y mensajes ---------- */
+  const PROGRESS_LINES = [
+    (sp) => 'Siento que mis ' + sp.evo.part + ' se hacen más fuertes...',
+    () => '¡Voy por la mitad! Algo está cambiando dentro de mí.',
+    () => '¡Ya casi! Mi cuerpo empieza a brillar.'
+  ];
+
+  function act(name) {
+    const m = M(), sp = SP();
+    if (m.stage < MC.MAX_STAGE) {
+      let gain = MC.XP_BASE[name] || 0;
+      const focus = sp.evo.focus === name;
+      if (focus) gain *= 2;
+      const need = needFor(m);
+      const before = m.xp / need;
+      m.xp = Math.min(need, m.xp + gain);
+      const q = curQuest(m, sp);
+      let justDone = false;
+      if (q && q[0] === name && m.qp < q[1]) { m.qp++; justDone = m.qp >= q[1]; }
+      const full = m.xp >= need;
+      const after = m.xp / need;
+      if (full && questDone(m, sp)) {
+        startEvolution();
+      } else if (justDone) {
+        say(full ? '¡Reto cumplido!' : '¡Reto cumplido! Ahora solo me falta reunir más energía.');
+      } else if (full && before < 1) {
+        say('¡Tengo toda la energía! Pero me falta mi reto: ' + questText(q) + '.');
+      } else {
+        const marks = [0.25, 0.5, 0.75];
+        for (let i = marks.length - 1; i >= 0; i--) {
+          if (before < marks[i] && after >= marks[i]) { say(PROGRESS_LINES[i](sp)); break; }
+        }
+      }
+      if (focus && Math.random() < 0.25 && !full) logMsg('A ' + petName() + ' le encanta ' + MC.FOCUS_TEXT[name] + ': XP doble.');
+    }
+    saveState();
+    render();
+  }
+
+  function startEvolution() {
+    if (evo) return;
+    evo = { t: 0, applied: false };
+    playTone('evo');
+    say('¡Siento una energía enorme! ¡Voy a evolucionar!', 3200);
+    logMsg(petName() + ' está evolucionando...');
+  }
+  function applyEvolution() {
+    const m = M(), sp = SP();
+    m.stage = Math.min(MC.MAX_STAGE, m.stage + 1);
+    m.xp = 0;
+    m.qp = 0;
+    playTone('evo');
+    burst('spark', petMid(), petTop() + 10, 10);
+    const nm = sp.evo.names[m.stage - 1];
+    if (m.stage >= MC.MAX_STAGE) {
+      say('¡Alcancé mi forma dorada: ' + nm + '! ¡Gracias por cuidarme!', 8000);
+      logMsg('FORMA GOLDEN alcanzada: ' + nm + '!');
+    } else {
+      say('¡Ahora soy ' + nm + '! Mi próximo reto: ' + questText(curQuest(m, sp)) + '.', 7500);
+      logMsg('EVOLUCION! ' + petName() + ' es ahora ' + nm + '.');
+    }
+    saveState();
+    render();
   }
 
   function update(dt) {
-    pet.t += dt;
     pet.nextBlink -= dt;
     if (pet.nextBlink <= 0) { pet.blinkT = 0.16; pet.nextBlink = 2.5 + Math.random() * 3; }
     if (pet.blinkT > 0) pet.blinkT -= dt;
+
+    if (evo) {
+      evo.t += dt;
+      if (!evo.applied && evo.t >= 1.8) { evo.applied = true; applyEvolution(); }
+      if (evo.t >= 2.8) evo = null;
+    }
 
     if (food && food.y < food.ty) food.y = Math.min(food.ty, food.y + 130 * dt);
 
@@ -450,11 +297,11 @@
       pet.eatT -= dt;
       if (Math.random() < dt * 8) burst('crumb', petMid(), pet.box.y + pet.box.h - 6, 1, '#d93b3b');
       if (pet.eatT <= 0) { pet.mode = 'idle'; finishEating(); }
-    } else {
+    } else if (!evo) {
       pet.nextWander -= dt;
       if (pet.nextWander <= 0) {
         pet.nextWander = 4 + Math.random() * 5;
-        if (!food && state.mood !== 'sad' && Math.random() < 0.7) goTo(30 + Math.random() * 68);
+        if (!food && state.mood !== 'sad' && Math.random() < 0.7) goTo(36 + Math.random() * 56);
       }
     }
 
@@ -469,7 +316,6 @@
   }
 
   function drawFire(tick) {
-    // brillo calido sobre la pared
     ctx.globalAlpha = 0.08 + (tick % 3) * 0.02;
     ell(ctx, 16, 60, 26, 16, '#ffb040');
     ctx.globalAlpha = 1;
@@ -487,23 +333,25 @@
   }
 
   function drawDust(tick) {
-    ctx.globalAlpha = 0.55;
+    ctx.globalAlpha = 0.5;
     for (let i = 0; i < 7; i++) {
       const x = (i * 41 + tick * (i % 2 ? 1 : 2)) % W;
       const y = 14 + ((i * 29 + Math.floor(tick / 3) * (i % 3)) % 54);
-      px(ctx, x, y, 1, 1, '#b8a98e');
+      px(ctx, x, y, 1, 1, '#ffffff');
     }
     ctx.globalAlpha = 1;
   }
 
   function drawPet(now) {
-    const s = spriteScale();
-    const sw = 16 * s, sh = 16 * s;
+    const m = M();
+    const info = spriteInfo();
+    const sw = info.size * info.scale, sh = sw;
     const secs = now / 1000;
     let offX = 0, offY = 0;
-    const mood = state.mood;
+    const mood = evo ? 'normal' : state.mood;
 
-    if (pet.mode === 'eat') offY = -(Math.floor(secs * 10) % 2);
+    if (evo) offY = -(Math.floor(secs * 10) % 2);
+    else if (pet.mode === 'eat') offY = -(Math.floor(secs * 10) % 2);
     else if (pet.mode === 'walk') offY = -(Math.floor(secs * 8) % 2) * 2;
     else if (mood === 'happy') offY = -Math.round(Math.abs(Math.sin(secs * 8)) * 7);
     else if (mood === 'angry') offX = (Math.floor(secs * 14) % 2) ? -1 : 1;
@@ -514,19 +362,19 @@
     const dy = Math.round(FLOOR_Y - sh) + offY;
     pet.box = { x: dx, y: dy, w: sw, h: sh };
 
-    // aura segun fase
-    if (state.stage >= 3) {
-      ctx.globalAlpha = state.stage >= 4 ? 0.22 + 0.06 * Math.sin(secs * 3) : 0.12;
+    if (m.stage >= 3) {
+      ctx.globalAlpha = m.stage >= 5 ? 0.26 + 0.07 * Math.sin(secs * 3) : (m.stage >= 4 ? 0.2 : 0.12);
       ell(ctx, Math.round(pet.x), dy + Math.round(sh / 2), Math.round(sw * 0.72), Math.round(sh * 0.62), '#f5c842');
       ctx.globalAlpha = 1;
     }
-    // sombra
     ctx.globalAlpha = 0.28;
     ell(ctx, Math.round(pet.x), FLOOR_Y + 1, Math.round(sw * 0.36), 2, '#2a1810');
     ctx.globalAlpha = 1;
 
-    const blink = pet.blinkT > 0;
-    const spr = getSprite(state.species, state.stage, mood, blink);
+    // parpadeo blanco mientras evoluciona
+    const white = !!evo && evo.t < 1.8 && (Math.floor(evo.t * 8) % 2 === 1);
+    const stageShown = m.stage;
+    const spr = MC.getSprite(state.species, stageShown, mood, pet.blinkT > 0 && !evo, white);
     ctx.save();
     if (pet.dir < 0) {
       ctx.translate(dx + sw, dy);
@@ -538,39 +386,45 @@
     ctx.restore();
 
     // gema de rareza
-    const gem = RARITY_GEM[state.rarityIndex] || RARITY_GEM[0];
+    const gem = MC.RARITY_GEM[m.stage - 1] || MC.RARITY_GEM[0];
     px(ctx, dx + sw - 1, dy - 1, 3, 3, '#2a1810');
     px(ctx, dx + sw, dy, 1, 1, gem);
     px(ctx, dx + sw + 1, dy + 1, 1, 1, gem);
 
-    // chispas orbitando en fase 4
-    if (state.stage >= 4) {
-      for (let i = 0; i < 4; i++) {
-        const a = secs * 1.6 + i * (Math.PI / 2);
+    // chispas orbitando en fases 4 y 5
+    if (m.stage >= 4) {
+      const n = m.stage >= 5 ? 6 : 4;
+      for (let i = 0; i < n; i++) {
+        const a = secs * 1.6 + i * ((Math.PI * 2) / n);
         const sx = Math.round(pet.x + Math.cos(a) * sw * 0.7);
         const sy = Math.round(dy + sh / 2 + Math.sin(a) * sh * 0.55);
         px(ctx, sx, sy, 1, 1, '#fff3a0');
+        if (m.stage >= 5) px(ctx, sx + 1, sy, 1, 1, '#f6c344');
       }
     }
-    // alerta de necesidad
-    if (state.hp < 40 || state.hunger < 30) {
+    if (!evo && (state.hp < 40 || state.hunger < 30)) {
       const by = dy - 8 + (Math.floor(secs * 3) % 2);
-      drawSprite(ctx, PATTERNS.bang, Math.round(pet.x) - 2, by, { x: '#e0505a' });
+      drawPattern(PATTERNS.bang, Math.round(pet.x) - 2, by, { x: '#e0505a' });
     }
   }
 
   function drawFood() {
     if (!food) return;
-    drawSprite(ctx, PATTERNS.apple, Math.round(food.x) - 3, Math.round(food.y), { r: '#d93b3b', w: '#ffd0d0', g: '#3d9a3d', x: '#d93b3b' });
+    drawPattern(PATTERNS.apple, Math.round(food.x) - 3, Math.round(food.y), { r: '#d93b3b', w: '#ffd0d0', g: '#3d9a3d', x: '#d93b3b' });
   }
-
   function drawParticles() {
     particles.forEach((p) => {
       const col = p.color || (p.type === 'heart' ? '#e0505a' : (p.type === 'plus' ? '#7bd88f' : '#f6c344'));
       if (p.type === 'crumb') { px(ctx, Math.round(p.x), Math.round(p.y), 1, 1, col); return; }
-      const pat = PATTERNS[p.type] || PATTERNS.spark;
-      drawSprite(ctx, pat, Math.round(p.x) - 2, Math.round(p.y), { x: col });
+      drawPattern(PATTERNS[p.type] || PATTERNS.spark, Math.round(p.x) - 2, Math.round(p.y), { x: col });
     });
+  }
+  function drawFlash() {
+    if (!evo || evo.t > 2.6) return;
+    const a = evo.t < 1.8 ? Math.min(0.55, evo.t / 3.2) : Math.max(0, 0.7 - (evo.t - 1.8) * 0.9);
+    ctx.globalAlpha = a;
+    px(ctx, 0, 0, W, H, '#fff7d0');
+    ctx.globalAlpha = 1;
   }
 
   let lastFrame = 0;
@@ -580,8 +434,8 @@
     if (now - lastFrame < 66) return;
     const dt = Math.min(0.2, (now - lastFrame) / 1000);
     lastFrame = now;
-    const sp = SPECIES_DATA[state.species] || SPECIES_DATA.leopardo;
-    if (sceneBiome !== sp.biome) { sceneImg = buildScene(sp.biome); sceneBiome = sp.biome; }
+    const room = SP().room;
+    if (sceneRoom !== room) { sceneImg = MC.buildScene(room); sceneRoom = room; }
     update(dt);
     const tick = Math.floor(now / 125);
     ctx.drawImage(sceneImg, 0, 0);
@@ -590,6 +444,7 @@
     drawFood();
     drawPet(now);
     drawParticles();
+    drawFlash();
   }
 
   /* ---------- INTERFAZ ---------- */
@@ -607,19 +462,20 @@
   }
 
   function render() {
-    const sp = SPECIES_DATA[state.species] || SPECIES_DATA.leopardo;
-    const rarityName = RARITIES[state.rarityIndex] || 'MADERA';
-
+    const sp = SP(), m = M();
+    const maxed = m.stage >= MC.MAX_STAGE;
     $('ui-coins').textContent = state.coins;
     $('ui-sound').textContent = state.sound ? String.fromCodePoint(0x1F50A) : String.fromCodePoint(0x1F507);
-    $('ui-species').textContent = sp.name + ' ' + BULLET + ' ' + rarityName;
-    $('ui-stage').textContent = STAGE_NAMES[state.stage - 1] || STAGE_NAMES[0];
-    $('screen').className = 'stage-' + state.stage;
-    $('ui-biome').textContent = sp.biomeLabel;
+    $('ui-name').textContent = petName();
+    $('ui-species').textContent = sp.name + ' ' + BULLET + ' ' + MC.RARITIES[m.stage - 1];
+    $('ui-stage').textContent = 'FASE ' + m.stage + '/' + MC.MAX_STAGE;
+    $('ui-form').textContent = sp.evo.names[m.stage - 1];
+    $('screen').className = 'stage-' + m.stage;
+    $('ui-biome').textContent = sp.roomLabel;
 
     const hp = Math.max(0, Math.min(100, Math.round(state.hp)));
     const fd = Math.max(0, Math.min(100, Math.round(state.hunger)));
-    const xp = Math.max(0, Math.min(100, Math.round(state.xp)));
+    const xpPct = maxed ? 100 : Math.max(0, Math.min(100, Math.round((m.xp / needFor(m)) * 100)));
     const moodLabels = { normal: 'NORMAL', happy: 'FELIZ', sad: 'TRISTE', angry: 'ENOJADO' };
     $('hud-hp').textContent = 'HP:' + hp + '%';
     $('hud-mood').textContent = moodLabels[state.mood] || 'NORMAL';
@@ -631,47 +487,43 @@
     const barHunger = $('bar-hunger');
     barHunger.style.width = fd + '%';
     barHunger.style.backgroundColor = fd < 30 ? '#d4584a' : '#6aa7c9';
-    $('bar-xp').style.width = xp + '%';
+    $('bar-xp').style.width = xpPct + '%';
     $('num-hp').textContent = hp + '%';
     $('num-hunger').textContent = fd + '%';
-    $('num-xp').textContent = xp + '%';
+    $('num-xp').textContent = maxed ? 'MAX' : xpPct + '%';
+
+    // reto de evolucion
+    const q = curQuest(m, sp);
+    if (q) {
+      $('ui-quest-text').textContent = 'Reto: ' + cap(questText(q));
+      $('ui-quest-count').textContent = Math.min(m.qp, q[1]) + '/' + q[1];
+      $('bar-quest').style.width = Math.round((Math.min(m.qp, q[1]) / q[1]) * 100) + '%';
+    } else {
+      $('ui-quest-text').textContent = 'Forma GOLDEN: evolución completa';
+      $('ui-quest-count').textContent = '\u2605';
+      $('bar-quest').style.width = '100%';
+    }
   }
 
   function logMsg(text) { $('ui-log').textContent = '> ' + text; }
 
-  function gainXP(points) {
-    state.xp += points;
-    if (state.xp >= 100) {
-      if (state.stage < 4) {
-        state.stage += 1;
-        state.xp = state.xp - 100;
-        if (state.rarityIndex < RARITIES.length - 1) state.rarityIndex += 1;
-        playTone('evo');
-        burst('spark', petMid(), petTop(), 8);
-        logMsg('EVOLUCION! Alcanzo ' + STAGE_NAMES[state.stage - 1] + ' y rango ' + RARITIES[state.rarityIndex] + '!');
-      } else {
-        state.xp = 100;
-      }
-    }
-    saveState();
-    render();
-  }
-
   /* ---------- ACCIONES ---------- */
   $('btn-love').onclick = () => {
+    if (busy()) return;
     playTone('love');
     state.coins += 5;
     setTemporaryMood('happy', 2200);
     burst('heart', petMid(), petTop(), 4);
-    logMsg('Caricia enviada! Esta FELIZ (+15 XP, +5 monedas).');
-    gainXP(15);
+    logMsg('Caricia enviada! (+5 monedas)');
+    act('love');
   };
 
   $('btn-train').onclick = () => {
+    if (busy()) return;
     if (state.hunger < 15 || state.hp < 20) {
       playTone('angry');
       setTemporaryMood('angry', 2200);
-      logMsg('Esta ENOJADO y cansado! Dale de comer o curalo primero.');
+      logMsg('Esta cansado y enojado! Dale de comer o curalo primero.');
       return;
     }
     playTone('train');
@@ -680,22 +532,23 @@
     state.coins += 15;
     setTemporaryMood('angry', 1800);
     burst('spark', petMid(), petTop(), 4);
-    logMsg('Entrenamiento intenso! +30 XP (-15% Saciedad, -10% Salud).');
-    gainXP(30);
+    logMsg('Entrenamiento intenso! (-15% Saciedad, -10% Salud)');
+    act('train');
   };
 
   $('btn-feed').onclick = () => {
-    if (dropFood()) logMsg('La comida cae al piso... tu Monster va por ella.');
+    if (busy()) return;
+    if (dropFood()) logMsg('La comida cae al piso... ' + petName() + ' va por ella.');
   };
 
   $('btn-heal').onclick = () => {
+    if (busy()) return;
     playTone('heal');
     state.hp = Math.min(100, state.hp + 30);
     setTemporaryMood('happy', 2000);
     burst('plus', petMid(), petTop(), 4);
     logMsg('Medicina aplicada! Salud al ' + Math.round(state.hp) + '%.');
-    saveState();
-    render();
+    act('heal');
   };
 
   $('ui-sound').onclick = () => {
@@ -707,14 +560,15 @@
   };
 
   $('btn-reset').onclick = () => {
-    const keepTasks = state.tasks;
-    state = defaultState();
-    state.tasks = keepTasks;
+    if (busy()) return;
+    const nm = petName();
+    if (!window.confirm('Reiniciar a ' + nm + ' a la Fase 1? Se pierde su evolución.')) return;
+    const keepName = M().name;
+    state.monsters[state.species] = cleanMonster({ name: keepName });
     saveState();
     playTone('click');
-    logMsg('Mascota reiniciada a Fase 1. Tus tareas se conservan.');
+    logMsg(nm + ' volvió a la Fase 1.');
     render();
-    renderTasks();
   };
 
   /* ---------- TOQUES EN LA ESCENA ---------- */
@@ -724,28 +578,27 @@
     zoneCooldown[name] = now;
     return true;
   }
-
   function petTap() {
+    if (busy()) { say('¡Shhh! Estoy evolucionando...', 1500); return; }
     playTone('love');
     setTemporaryMood('happy', 1600);
     burst('heart', petMid(), petTop(), 3);
-    logMsg('Tu Monster salta de alegria! (+5 XP)');
-    gainXP(5);
+    logMsg(petName() + ' salta de alegria!');
+    act('pet');
   }
 
   const ZONES = [
     { name: 'plant',  x1: 98,  y1: 0,  x2: 114, y2: 18, run: () => goTo(98, () => {
         playTone('heal'); state.coins += 3; burst('plus', 104, 30, 3, '#7bd88f');
-        logMsg('Riega la planta del librero (+3 monedas).'); saveState(); render(); }) },
+        logMsg('Riega la planta del librero (+3 monedas).'); act('plant'); }) },
     { name: 'shelf',  x1: 92,  y1: 18, x2: 128, y2: 72, run: () => goTo(88, () => {
         playTone('click'); setTemporaryMood('normal', 1500); burst('spark', 100, 40, 3);
-        logMsg('Lee un libro del librero (+8 XP).'); gainXP(8); }) },
+        logMsg('Lee un libro del librero.'); act('shelf'); }) },
     { name: 'fire',   x1: 0,   y1: 34, x2: 34, y2: 74, run: () => goTo(44, () => {
         playTone('heal'); state.hp = Math.min(100, state.hp + 4); setTemporaryMood('happy', 1800);
-        burst('spark', 20, 50, 3); logMsg('Se calienta junto a la chimenea (+4 salud).'); saveState(); render(); }) },
+        burst('spark', 20, 50, 3); logMsg('Se calienta junto a la chimenea (+4 salud).'); act('fire'); }) },
     { name: 'window', x1: 44,  y1: 12, x2: 84, y2: 48, run: () => goTo(64, () => {
-        const sp = SPECIES_DATA[state.species] || SPECIES_DATA.leopardo;
-        playTone('click'); logMsg('Mira por la ventana: ' + sp.biomeLabel + ' (+3 XP).'); gainXP(3); }) }
+        playTone('click'); logMsg('Mira por la ventana: ' + SP().roomLabel + '.'); act('window'); }) }
   ];
 
   canvas.addEventListener('pointerdown', (e) => {
@@ -754,6 +607,7 @@
     const y = (e.clientY - r.top) * (H / r.height);
     const b = pet.box;
     if (x >= b.x - 2 && x <= b.x + b.w + 2 && y >= b.y - 2 && y <= b.y + b.h + 2) { petTap(); return; }
+    if (busy()) return;
     if (food || pet.mode === 'eat') { logMsg('Esta ocupado comiendo.'); return; }
     for (let i = 0; i < ZONES.length; i++) {
       const z = ZONES[i];
@@ -765,260 +619,76 @@
   });
 
   /* ---------- MONSTERDEX ---------- */
-  function buildDexItem(key, info, active) {
+  function buildDexItem(key, info) {
+    const mm = mon(key);
     const btn = document.createElement('button');
-    btn.className = 'dex-item' + (active ? ' active' : '');
+    btn.className = 'dex-item' + (state.species === key ? ' active' : '') + (mm.stage >= MC.MAX_STAGE ? ' golden' : '');
     const img = document.createElement('img');
-    img.alt = info.name;
-    img.src = getSprite(key, state.stage, 'normal', false).toDataURL();
+    img.alt = info.label;
+    img.src = MC.getSprite(key, mm.stage, 'normal', false, false).toDataURL();
     const n = document.createElement('span');
     n.className = 'dex-name';
-    n.textContent = info.name;
+    n.textContent = petName(key);
+    const f = document.createElement('span');
+    f.className = 'dex-form';
+    f.textContent = info.evo.names[mm.stage - 1];
     const b = document.createElement('span');
     b.className = 'dex-biome';
-    b.textContent = info.biomeLabel;
+    b.textContent = 'Fase ' + mm.stage + '/' + MC.MAX_STAGE + ' ' + BULLET + ' ' + info.roomLabel;
     btn.appendChild(img);
     btn.appendChild(n);
+    btn.appendChild(f);
     btn.appendChild(b);
     btn.onclick = () => {
       state.species = key;
+      state.mood = computeBaseMood();
+      food = null;
+      pet.mode = 'idle';
+      pet.cb = null;
       saveState();
       render();
       playTone('heal');
-      logMsg('Especie cambiada a ' + info.name + '.');
+      logMsg('Ahora cuidas a ' + petName(key) + '.');
       $('modal-dex').classList.remove('open');
+      const mm2 = M();
+      const q = curQuest(mm2, info);
+      say(q ? '¡Hola! Mi reto es: ' + questText(q) + '.' : '¡Hola! Ya alcancé mi forma dorada.', 5200);
     };
     return btn;
   }
   $('btn-dex').onclick = () => {
+    if (busy()) { logMsg('Espera: tu mascota esta evolucionando.'); return; }
     playTone('love');
     const grid = $('dex-grid');
     grid.textContent = '';
-    Object.keys(SPECIES_DATA).forEach((key) => {
-      grid.appendChild(buildDexItem(key, SPECIES_DATA[key], state.species === key));
-    });
+    Object.keys(SPECIES).forEach((key) => grid.appendChild(buildDexItem(key, SPECIES[key])));
     $('modal-dex').classList.add('open');
   };
   $('close-dex').onclick = () => $('modal-dex').classList.remove('open');
 
-  /* ---------- TAREAS ---------- */
-  function renderTasks() {
-    const list = $('task-list');
-    list.textContent = '';
-    const pending = state.tasks.filter((t) => !t.done).length;
-    $('task-count').textContent = state.tasks.length ? '(' + pending + ')' : '';
-    if (!state.tasks.length) {
-      const li = document.createElement('li');
-      li.className = 'task-empty';
-      li.textContent = 'Sin tareas. Agrega una aqui o pidele a tu mascota en el chat.';
-      list.appendChild(li);
-      return;
-    }
-    state.tasks.forEach((t) => {
-      const li = document.createElement('li');
-      li.className = 'task-item' + (t.done ? ' done' : '');
-      const ok = document.createElement('button');
-      ok.className = 'task-btn ok';
-      ok.textContent = t.done ? '\u21A9' : '\u2713';
-      ok.setAttribute('aria-label', t.done ? 'Reabrir tarea' : 'Completar tarea');
-      ok.onclick = () => toggleTask(t.id);
-      const tx = document.createElement('span');
-      tx.className = 'task-text';
-      tx.textContent = t.text;
-      const del = document.createElement('button');
-      del.className = 'task-btn del';
-      del.textContent = '\u2715';
-      del.setAttribute('aria-label', 'Borrar tarea');
-      del.onclick = () => removeTask(t.id);
-      li.appendChild(ok);
-      li.appendChild(tx);
-      li.appendChild(del);
-      list.appendChild(li);
-    });
+  /* ---------- NOMBRE DE LA MASCOTA ---------- */
+  function openNameModal() {
+    $('name-input').value = M().name;
+    $('name-input').placeholder = SP().label;
+    $('name-for').textContent = SP().evo.names[M().stage - 1] + ' ' + BULLET + ' ' + SP().name;
+    $('modal-name').classList.add('open');
+    setTimeout(() => { try { $('name-input').focus(); } catch (e) {} }, 50);
   }
-  function addTask(text) {
-    const clean = String(text).trim().slice(0, 120);
-    if (!clean) return null;
-    const t = { id: Date.now() + '-' + Math.floor(Math.random() * 1000), text: clean, done: false };
-    state.tasks.push(t);
+  function saveName() {
+    const raw = $('name-input').value.replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
+    M().name = raw;
     saveState();
-    renderTasks();
-    return t;
-  }
-  function toggleTask(id) {
-    const t = state.tasks.find((x) => x.id === id);
-    if (!t) return;
-    t.done = !t.done;
-    if (t.done) {
-      playTone('heal');
-      state.coins += 5;
-      burst('spark', petMid(), petTop(), 3);
-      logMsg('Tarea completada! +10 XP y +5 monedas.');
-      gainXP(10);
-    } else {
-      saveState();
-    }
-    renderTasks();
     render();
-  }
-  function removeTask(id) {
-    state.tasks = state.tasks.filter((x) => x.id !== id);
-    saveState();
-    renderTasks();
-  }
-  function submitTask() {
-    const inp = $('task-input');
-    if (addTask(inp.value)) { playTone('click'); }
-    inp.value = '';
-  }
-  $('task-add').onclick = submitTask;
-  $('task-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') submitTask(); });
-
-  /* ---------- CHAT IA ---------- */
-  let chatHistory = [];
-  let chatBusy = false;
-
-  function getApiUrl() {
-    try { return localStorage.getItem(API_URL_KEY) || ''; } catch (e) { return ''; }
-  }
-  function addMsg(role, text, extraClass) {
-    const d = document.createElement('div');
-    d.className = 'msg msg-' + role + (extraClass ? ' ' + extraClass : '');
-    d.textContent = text;
-    const log = $('chat-log');
-    log.appendChild(d);
-    log.scrollTop = log.scrollHeight;
-    return d;
-  }
-  function petName() {
-    const sp = SPECIES_DATA[state.species] || SPECIES_DATA.leopardo;
-    return sp.name.charAt(0) + sp.name.slice(1).toLowerCase();
-  }
-  function taskLines() {
-    if (!state.tasks.length) return 'ninguna';
-    return state.tasks.map((t, i) => (i + 1) + '. ' + t.text + (t.done ? ' (hecha)' : '')).join('; ');
-  }
-  function buildSystemPrompt() {
-    return 'Eres ' + petName() + ', una mascota virtual pixel art de la fauna colombiana. Estado: fase ' + state.stage +
-      ', animo ' + state.mood + ', saciedad ' + Math.round(state.hunger) + '%. ' +
-      'Hablas en espanol, con tono calido y breve (maximo 3 frases). Ayudas con las tareas del usuario: organizar, priorizar y dividir en pasos. ' +
-      'Tareas actuales: ' + taskLines() + '. ' +
-      'Si el usuario te pide agregar una tarea, termina tu respuesta con [[add: texto de la tarea]]. ' +
-      'Si pide marcar una tarea como hecha, termina con [[done: numero]]. No uses otro formato especial ni Markdown.';
-  }
-  function applyTaskTags(text) {
-    let out = String(text);
-    out = out.replace(/\[\[add:\s*([^\]]+?)\s*\]\]/gi, (m, t) => { addTask(t); return ''; });
-    out = out.replace(/\[\[done:\s*(\d+)\s*\]\]/gi, (m, n) => {
-      const t = state.tasks[parseInt(n, 10) - 1];
-      if (t && !t.done) toggleTask(t.id);
-      return '';
-    });
-    return out.trim();
-  }
-  function localReply(text) {
-    const t = text.trim();
-    let m = t.match(/^(?:agrega|agregar|a\u00f1ade|a\u00f1adir|anade|tarea|nueva tarea)[:\s]+(.+)$/i);
-    if (m) { addTask(m[1]); return 'Anotado: "' + m[1].trim() + '". Lo veras en la pestana Tareas.'; }
-    m = t.match(/^(?:listo|hecho|termine|termin\u00e9)\s*(\d+)$/i);
-    if (m) {
-      const task = state.tasks[parseInt(m[1], 10) - 1];
-      if (!task) return 'No encuentro la tarea ' + m[1] + '.';
-      if (!task.done) toggleTask(task.id);
-      return 'Muy bien! Marque la tarea ' + m[1] + ' como hecha.';
-    }
-    if (/(mis tareas|pendientes|lista)/i.test(t)) {
-      return state.tasks.length ? 'Tus tareas: ' + taskLines() + '.' : 'No tienes tareas todavia. Escribe "agrega comprar pintura".';
-    }
-    return 'Aun no tengo cerebro de IA conectado. Mientras tanto guardo tareas: escribe "agrega comprar pintura", "mis tareas" o "listo 1". ' +
-      'Para charlar de verdad, toca el engranaje y pega la URL de tu Worker.';
-  }
-
-  async function sendChat(text) {
-    if (chatBusy) return;
-    const msg = text.trim();
-    if (!msg) return;
-    addMsg('user', msg);
-    $('chat-input').value = '';
-    playTone('click');
-    const url = getApiUrl();
-
-    if (!url) {
-      addMsg('pet', localReply(msg));
-      return;
-    }
-
-    chatBusy = true;
-    $('chat-send').disabled = true;
-    chatHistory.push({ role: 'user', content: msg });
-    const typing = addMsg('pet', '...', 'msg-typing');
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 25000);
-    try {
-      let msgs = chatHistory.slice(-10);
-      while (msgs.length && msgs[0].role !== 'user') msgs.shift();
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ system: buildSystemPrompt(), messages: msgs }),
-        signal: ctrl.signal
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.reply) throw new Error(data.error || ('HTTP ' + res.status));
-      const clean = applyTaskTags(data.reply) || 'Listo!';
-      typing.remove();
-      addMsg('pet', clean);
-      chatHistory.push({ role: 'assistant', content: clean });
-      setTemporaryMood('happy', 1200);
-      gainXP(2);
-    } catch (err) {
-      typing.remove();
-      chatHistory.pop();
-      const why = err && err.name === 'AbortError' ? 'tardo demasiado' : (err && err.message ? err.message : 'error desconocido');
-      addMsg('pet', 'No pude conectar con el chat (' + why + '). Revisa la URL en el engranaje.');
-    } finally {
-      clearTimeout(timer);
-      chatBusy = false;
-      $('chat-send').disabled = false;
-    }
-  }
-
-  function setTab(name) {
-    document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.getAttribute('data-tab') === name));
-    $('tab-chat').hidden = name !== 'chat';
-    $('tab-tasks').hidden = name !== 'tasks';
-  }
-  document.querySelectorAll('.tab').forEach((b) => { b.onclick = () => setTab(b.getAttribute('data-tab')); });
-
-  $('btn-chat').onclick = () => {
+    $('modal-name').classList.remove('open');
     playTone('love');
-    $('chat-title').textContent = String.fromCodePoint(0x1F4AC) + ' Chat con ' + petName();
-    if (!$('chat-log').childElementCount) {
-      addMsg('pet', getApiUrl()
-        ? 'Hola! Soy ' + petName() + '. Cuentame que tienes pendiente y lo organizamos.'
-        : 'Hola! Soy ' + petName() + '. Puedo guardar tus tareas. Para charlar con IA, toca el engranaje y conecta tu Worker.');
-    }
-    renderTasks();
-    $('modal-chat').classList.add('open');
-  };
-  $('close-chat').onclick = () => $('modal-chat').classList.remove('open');
-  $('chat-send').onclick = () => sendChat($('chat-input').value);
-  $('chat-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChat($('chat-input').value); });
-
-  $('chat-settings').onclick = () => {
-    const box = $('chat-config');
-    box.hidden = !box.hidden;
-    if (!box.hidden) $('api-url').value = getApiUrl();
-  };
-  $('api-save').onclick = () => {
-    const v = $('api-url').value.trim();
-    if (v && !/^https:\/\//i.test(v)) { addMsg('pet', 'La URL debe empezar con https://'); return; }
-    try {
-      if (v) localStorage.setItem(API_URL_KEY, v); else localStorage.removeItem(API_URL_KEY);
-    } catch (e) {}
-    $('chat-config').hidden = true;
-    addMsg('pet', v ? 'Conectado! Ahora si, hablemos.' : 'Chat IA desconectado. Sigo guardando tus tareas.');
-  };
+    logMsg(raw ? 'Ahora se llama ' + raw + '.' : 'Nombre restablecido: ' + SP().label + '.');
+    if (raw) say('¡Me gusta mi nombre! Soy ' + raw + '.', 4000);
+  }
+  $('btn-name').onclick = openNameModal;
+  $('ui-name').onclick = openNameModal;
+  $('name-save').onclick = saveName;
+  $('name-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') saveName(); });
+  $('close-name').onclick = () => $('modal-name').classList.remove('open');
 
   /* ---------- DESGASTE NATURAL ---------- */
   setInterval(() => {
@@ -1030,6 +700,11 @@
   }, 20000);
 
   render();
-  renderTasks();
+  // Saludo inicial con el reto actual
+  setTimeout(() => {
+    const m = M(), sp = SP();
+    const q = curQuest(m, sp);
+    say(q ? '¡Hola! Mi reto para evolucionar: ' + questText(q) + '.' : '¡Hola! Ya soy ' + sp.evo.names[m.stage - 1] + '.', 6000);
+  }, 600);
   requestAnimationFrame(frame);
 })();

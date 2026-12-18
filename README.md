@@ -35,11 +35,10 @@ git remote add origin https://github.com/TU_USUARIO/ghost-tamagotchi.git
 git push -u origin main
 ```
 
-## v5.0 - Habitacion pixel art + Chat IA
+## v6.0 - Evolucion individual, formas Golden y cuartos tematicos
 
-- La mascota vive en una habitacion pixel art (canvas 128x112) y se mueve sola.
-- Toca la mascota, la chimenea, el librero, la planta o la ventana para interactuar.
-- Se elimino la conexion con otras mascotas (radar/duelos).
-- Chat IA con lista de tareas. Para activarlo despliega `worker/worker.js` en Cloudflare Workers,
-  guarda tu clave como secreto `ANTHROPIC_API_KEY` y pega la URL del Worker en el engranaje del chat.
-  Sin Worker, el chat guarda tareas en local ("agrega ...", "mis tareas", "listo 1").
+- Cada monster evoluciona por separado (5 fases) con su propio nombre, camino y reto.
+- La fase 5 es la forma GOLDEN: una version 32x32 mas parecida al animal real.
+- Cada monster vive en su propio cuarto (selva, paramo, cumbre, caribe, humedal...).
+- Pantalla compacta: en horizontal usa dos columnas, pensada para pantallas de Raspberry Pi.
+- Se quito el chat con IA.
