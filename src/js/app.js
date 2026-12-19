@@ -14,15 +14,19 @@
     plus:  ['.x.', 'xxx', '.x.'],
     spark: ['..x..', '..x..', 'xxxxx', '..x..', '..x..'],
     apple: ['...g..', '.rrrr.', 'rrwrrr', 'rrrrrr', '.rrrr.', '..rr..'],
-    bang:  ['.xxx.', '.xxx.', '..x..', '.....', '..x..']
+    bang:  ['.xxx.', '.xxx.', '..x..', '.....', '..x..'],
+    cake:  ['...y...', '..ccc..', '.ccccc.', 'rrrrrrr', 'ccccccc', '.ccccc.']
   };
 
   /* ---------- ESTADO (cada monster tiene su propio progreso) ---------- */
   function defaultState() {
-    return { species: 'leopardo', coins: 150, hp: 100, hunger: 85, mood: 'normal', sound: true, monsters: {} };
+    return {
+      species: 'leopardo', coins: 150, hp: 100, hunger: 85, mood: 'normal', sound: true, monsters: {},
+      inv: { mango: 0, feast: 0 }, decor: {}, daily: null, best: { catch: 0, memory: 0 }
+    };
   }
   function cleanMonster(m) {
-    const o = { stage: 1, xp: 0, qp: 0, name: '' };
+    const o = { stage: 1, xp: 0, qp: 0, name: '', freed: false };
     if (m && typeof m === 'object') {
       o.stage = Math.max(1, Math.min(MC.MAX_STAGE, parseInt(m.stage, 10) || 1));
       o.xp = Math.max(0, Number(m.xp) || 0);
@@ -30,7 +34,7 @@
       o.name = typeof m.name === 'string' ? m.name.slice(0, MAX_NAME) : '';
     }
     if (o.stage < MC.MAX_STAGE) o.xp = Math.min(o.xp, MC.NEED[o.stage - 1]);
-    else { o.xp = 0; o.qp = 0; }
+    else { o.xp = 0; o.qp = 0; o.freed = !!(m && m.freed); }
     return o;
   }
   function loadState() {
@@ -52,6 +56,14 @@
     Object.keys(SPECIES).forEach((k) => { if (s.monsters && s.monsters[k]) cleaned[k] = cleanMonster(s.monsters[k]); });
     s.monsters = cleaned;
     ['tasks', 'rarityIndex', 'stage', 'xp'].forEach((k) => { delete s[k]; });
+    const inv = s.inv && typeof s.inv === 'object' ? s.inv : {};
+    s.inv = { mango: Math.max(0, parseInt(inv.mango, 10) || 0), feast: Math.max(0, parseInt(inv.feast, 10) || 0) };
+    const dc = s.decor && typeof s.decor === 'object' ? s.decor : {};
+    s.decor = {};
+    Object.keys(MC.DECOR).forEach((k) => { if (dc[k]) s.decor[k] = true; });
+    const bs = s.best && typeof s.best === 'object' ? s.best : {};
+    s.best = { catch: Math.max(0, parseInt(bs.catch, 10) || 0), memory: Math.max(0, parseInt(bs.memory, 10) || 0) };
+    if (!s.daily || typeof s.daily !== 'object' || !Array.isArray(s.daily.m)) s.daily = null;
     return s;
   }
   function saveState() {
@@ -144,13 +156,15 @@
   const zoneCooldown = {};
   let sayTimer = null;
 
-  const clampX = (x) => Math.max(34, Math.min(96, x));
+  const clampX = (x) => (isFree() ? Math.max(22, Math.min(106, x)) : Math.max(34, Math.min(96, x)));
   function spriteInfo() {
     const st = M().stage;
     if (st >= 5) return { size: 32, scale: 2 };
     return { size: 16, scale: st >= 3 ? 3 : 2 };
   }
-  const busy = () => !!evo;
+  let release = null;        // ceremonia de liberacion (fase 5)
+  const busy = () => !!evo || !!release;
+  const isFree = () => !!M().freed;
 
   function say(text, ms) {
     const el = $('ui-say');
@@ -181,9 +195,9 @@
   const petTop = () => pet.box.y;
   const petMid = () => pet.x;
 
-  function dropFood() {
+  function dropFood(type) {
     if (food) { logMsg('Ya hay comida servida. Espera a que termine.'); return false; }
-    food = { x: clampX(36 + Math.random() * 56), y: 50, ty: FLOOR_Y - 8 };
+    food = { x: clampX(36 + Math.random() * 56), y: 50, ty: FLOOR_Y - 8, type: type || 'apple' };
     goTo(food.x, startEating);
     return true;
   }
@@ -194,12 +208,14 @@
     playTone('feed');
   }
   function finishEating() {
+    const fd = MC.FOODS[(food && food.type) || 'apple'] || MC.FOODS.apple;
     food = null;
-    state.hunger = Math.min(100, state.hunger + 25);
+    state.hunger = Math.min(100, state.hunger + fd.hunger);
+    if (fd.hp) state.hp = Math.min(100, state.hp + fd.hp);
     burst('heart', petMid(), petTop(), 3);
     setTemporaryMood('happy', 2000);
-    logMsg('Delicioso! Saciedad al ' + Math.round(state.hunger) + '%.');
-    act('feed');
+    logMsg(fd.name + ': saciedad al ' + Math.round(state.hunger) + '%.' + (fd.xpMul > 1 ? ' XP x' + fd.xpMul + '!' : ''));
+    act('feed', fd.xpMul);
   }
 
   /* ---------- EVOLUCION: lenta, con retos y mensajes ---------- */
@@ -209,12 +225,14 @@
     () => '¡Ya casi! Mi cuerpo empieza a brillar.'
   ];
 
-  function act(name) {
+  function act(name, mul) {
     const m = M(), sp = SP();
+    if (MC.dailyAdd) MC.dailyAdd(name);
     if (m.stage < MC.MAX_STAGE) {
       let gain = MC.XP_BASE[name] || 0;
       const focus = sp.evo.focus === name;
       if (focus) gain *= 2;
+      gain *= (mul || 1);
       const need = needFor(m);
       const before = m.xp / need;
       m.xp = Math.min(need, m.xp + gain);
@@ -257,8 +275,9 @@
     burst('spark', petMid(), petTop() + 10, 10);
     const nm = sp.evo.names[m.stage - 1];
     if (m.stage >= MC.MAX_STAGE) {
-      say('¡Alcancé mi forma dorada: ' + nm + '! ¡Gracias por cuidarme!', 8000);
+      say('¡Alcancé mi forma dorada: ' + nm + '! Pronto volveré a mi hogar...', 6500);
       logMsg('FORMA GOLDEN alcanzada: ' + nm + '!');
+      maybeRelease(7);
     } else {
       say('¡Ahora soy ' + nm + '! Mi próximo reto: ' + questText(curQuest(m, sp)) + '.', 7500);
       logMsg('EVOLUCION! ' + petName() + ' es ahora ' + nm + '.');
@@ -267,7 +286,51 @@
     render();
   }
 
+  function maybeRelease(delay) {
+    const m = M();
+    if (release || m.stage < MC.MAX_STAGE || m.freed) return;
+    release = { phase: 'wait', t: -(delay || 4), key: state.species };
+  }
+  function updateRelease(dt) {
+    release.t += dt;
+    const sp = SPECIES[release.key];
+    if (release.phase === 'wait' && release.t >= 0) {
+      release.phase = 'walk';
+      say('¡Llegó la hora! Voy a abrir la puerta de mi hogar...', 4500);
+      goTo(50);
+    } else if (release.phase === 'walk' && pet.mode !== 'walk' && release.t >= 0.3) {
+      release.phase = 'open'; release.t = 0;
+      playTone('heal');
+      say('¡Gracias por cuidarme! Nunca te olvidaré.', 5000);
+    } else if (release.phase === 'open' && release.t >= 2.2) {
+      release.phase = 'out'; release.t = 0;
+      burst('spark', 64, 70, 8);
+    } else if (release.phase === 'out') {
+      pet.x += (98 - pet.x) * Math.min(1, dt * 1.3);
+      pet.dir = 1;
+      if (release.t < 1.8) return;
+      release.phase = 'done'; release.t = 0;
+      finishRelease(sp);
+    } else if (release.phase === 'done' && release.t >= 1.4) {
+      release = null;
+    }
+  }
+  function finishRelease(sp) {
+    const m = mon(release.key);
+    m.freed = true;
+    state.coins += MC.FREE_BONUS;
+    pet.x = 64; pet.mode = 'idle'; pet.cb = null;
+    playTone('evo');
+    burst('spark', 64, 60, 12);
+    const all = Object.keys(SPECIES).every((k) => mon(k).freed);
+    logMsg(petName(release.key) + ' ahora vive libre en ' + sp.roomLabel + '! (+' + MC.FREE_BONUS + ' monedas)');
+    say(all ? '¡Todos somos libres gracias a ti, entrenador!' : '¡Soy libre! Ahora vivo en ' + sp.roomLabel + '. ¡Visítame cuando quieras!', 8000);
+    saveState();
+    render();
+  }
+
   function update(dt) {
+    if (release) updateRelease(dt);
     pet.nextBlink -= dt;
     if (pet.nextBlink <= 0) { pet.blinkT = 0.16; pet.nextBlink = 2.5 + Math.random() * 3; }
     if (pet.blinkT > 0) pet.blinkT -= dt;
@@ -348,26 +411,33 @@
     const sw = info.size * info.scale, sh = sw;
     const secs = now / 1000;
     let offX = 0, offY = 0;
-    const mood = evo ? 'normal' : state.mood;
+    const free = isFree();
+    const mood = evo ? 'normal' : (free ? (pet.mode === 'walk' ? 'normal' : 'happy') : state.mood);
+    let alpha = 1;
+    if (release && release.phase === 'out') alpha = Math.max(0, 1 - release.t / 1.7);
+    if (release && release.phase === 'done') alpha = 0;
 
     if (evo) offY = -(Math.floor(secs * 10) % 2);
     else if (pet.mode === 'eat') offY = -(Math.floor(secs * 10) % 2);
     else if (pet.mode === 'walk') offY = -(Math.floor(secs * 8) % 2) * 2;
+    else if (free) offY = -(Math.floor(secs * 2) % 2);
     else if (mood === 'happy') offY = -Math.round(Math.abs(Math.sin(secs * 8)) * 7);
     else if (mood === 'angry') offX = (Math.floor(secs * 14) % 2) ? -1 : 1;
     else if (mood === 'sad') offY = 2;
     else offY = -(Math.floor(secs * 2) % 2);
 
+    if (release && release.phase === 'out') offY -= Math.round(release.t * 5);
     const dx = Math.round(pet.x - sw / 2) + offX;
     const dy = Math.round(FLOOR_Y - sh) + offY;
     pet.box = { x: dx, y: dy, w: sw, h: sh };
+    if (alpha < 0.05) return;
 
     if (m.stage >= 3) {
-      ctx.globalAlpha = m.stage >= 5 ? 0.26 + 0.07 * Math.sin(secs * 3) : (m.stage >= 4 ? 0.2 : 0.12);
+      ctx.globalAlpha = (m.stage >= 5 ? 0.26 + 0.07 * Math.sin(secs * 3) : (m.stage >= 4 ? 0.2 : 0.12)) * alpha;
       ell(ctx, Math.round(pet.x), dy + Math.round(sh / 2), Math.round(sw * 0.72), Math.round(sh * 0.62), '#f5c842');
       ctx.globalAlpha = 1;
     }
-    ctx.globalAlpha = 0.28;
+    ctx.globalAlpha = 0.28 * alpha;
     ell(ctx, Math.round(pet.x), FLOOR_Y + 1, Math.round(sw * 0.36), 2, '#2a1810');
     ctx.globalAlpha = 1;
 
@@ -376,6 +446,7 @@
     const stageShown = m.stage;
     const spr = MC.getSprite(state.species, stageShown, mood, pet.blinkT > 0 && !evo, white);
     ctx.save();
+    ctx.globalAlpha = alpha;
     if (pet.dir < 0) {
       ctx.translate(dx + sw, dy);
       ctx.scale(-1, 1);
@@ -384,6 +455,7 @@
       ctx.drawImage(spr, dx, dy, sw, sh);
     }
     ctx.restore();
+    ctx.globalAlpha = 1;
 
     // gema de rareza
     const gem = MC.RARITY_GEM[m.stage - 1] || MC.RARITY_GEM[0];
@@ -410,7 +482,38 @@
 
   function drawFood() {
     if (!food) return;
-    drawPattern(PATTERNS.apple, Math.round(food.x) - 3, Math.round(food.y), { r: '#d93b3b', w: '#ffd0d0', g: '#3d9a3d', x: '#d93b3b' });
+    const fx = Math.round(food.x) - 3, fy = Math.round(food.y);
+    if (food.type === 'mango') drawPattern(PATTERNS.apple, fx, fy, { r: '#f6c344', w: '#fff3a0', g: '#3d9a3d', x: '#f6c344' });
+    else if (food.type === 'feast') drawPattern(PATTERNS.cake, fx, fy, { c: '#f1c987', r: '#d4584a', y: '#f6c344', x: '#f1c987' });
+    else drawPattern(PATTERNS.apple, fx, fy, { r: '#d93b3b', w: '#ffd0d0', g: '#3d9a3d', x: '#d93b3b' });
+  }
+  function drawLights(tick) {
+    const cols = ['#e0505a', '#f6c344', '#6aa7c9', '#86b86f'];
+    for (let x = 0; x < W; x++) px(ctx, x, 3 + Math.round(Math.sin(x / 14) * 2), 1, 1, '#3a2e24');
+    for (let x = 3; x < W; x += 8) {
+      const y = 4 + Math.round(Math.sin(x / 14) * 2);
+      const on = ((tick + (x >> 3)) % 4) !== 0;
+      px(ctx, x, y, 2, 2, on ? cols[(x >> 3) % 4] : '#5a4a3a');
+    }
+  }
+  function drawDoor() {
+    if (!release || release.phase === 'wait' || release.phase === 'walk') return;
+    let op = 1;
+    if (release.phase === 'open') op = Math.min(1, release.t / 1.8);
+    else if (release.phase === 'done') op = Math.max(0, 1 - release.t / 1.2);
+    const x = 85, y = 32, w = 26, h = 58;
+    const view = MC.ROOMS[SPECIES[release.key].room].view;
+    px(ctx, x - 2, y - 2, w + 4, h + 2, '#5a3a1e');
+    MC.landscape(ctx, x, y, w, h, view);
+    ctx.globalAlpha = 0.3 * op;
+    px(ctx, x, y, w, h, '#fff7d0');
+    ell(ctx, x + 13, 93, Math.round(20 * op), 4, '#fff3a0');
+    ctx.globalAlpha = 1;
+    const lw = Math.max(3, Math.round(w * (1 - op * 0.85)));
+    px(ctx, x, y, lw, h, '#8a5a2b');
+    px(ctx, x, y, lw, 1, '#a8743c');
+    if (lw > 8) { px(ctx, x + 3, y + 4, lw - 6, 16, '#74481f'); px(ctx, x + 3, y + 26, lw - 6, 26, '#74481f'); }
+    px(ctx, x + lw - 3, y + Math.round(h / 2), 2, 2, '#f6c344');
   }
   function drawParticles() {
     particles.forEach((p) => {
@@ -420,8 +523,10 @@
     });
   }
   function drawFlash() {
-    if (!evo || evo.t > 2.6) return;
-    const a = evo.t < 1.8 ? Math.min(0.55, evo.t / 3.2) : Math.max(0, 0.7 - (evo.t - 1.8) * 0.9);
+    let a = 0;
+    if (evo && evo.t <= 2.6) a = evo.t < 1.8 ? Math.min(0.55, evo.t / 3.2) : Math.max(0, 0.7 - (evo.t - 1.8) * 0.9);
+    if (release && release.phase === 'done') a = Math.max(a, 0.75 * Math.max(0, 1 - release.t / 1.4));
+    if (a <= 0) return;
     ctx.globalAlpha = a;
     px(ctx, 0, 0, W, H, '#fff7d0');
     ctx.globalAlpha = 1;
@@ -434,13 +539,21 @@
     if (now - lastFrame < 66) return;
     const dt = Math.min(0.2, (now - lastFrame) / 1000);
     lastFrame = now;
-    const room = SP().room;
-    if (sceneRoom !== room) { sceneImg = MC.buildScene(room); sceneRoom = room; }
+    const free = isFree();
+    const skey = (free ? 'H:' : 'R:') + SP().room + '|' + (free ? '' : Object.keys(state.decor).sort().join(','));
+    if (sceneRoom !== skey) {
+      sceneImg = free ? MC.buildHabitat(SP().room) : MC.buildScene(SP().room, state.decor);
+      sceneRoom = skey;
+    }
     update(dt);
     const tick = Math.floor(now / 125);
     ctx.drawImage(sceneImg, 0, 0);
-    drawFire(tick);
-    drawDust(tick);
+    if (!free) {
+      drawFire(tick);
+      drawDust(tick);
+      if (state.decor.lights) drawLights(tick);
+      drawDoor();
+    }
     drawFood();
     drawPet(now);
     drawParticles();
@@ -503,13 +616,27 @@
       $('ui-quest-count').textContent = '\u2605';
       $('bar-quest').style.width = '100%';
     }
+    if (m.freed) {
+      $('hud-hp').textContent = 'GOLDEN';
+      $('hud-mood').textContent = 'LIBRE';
+      $('hud-fd').textContent = '\u2605';
+      $('ui-biome').textContent = 'HÁBITAT ' + sp.roomLabel;
+      $('ui-quest-text').textContent = 'Vive libre en su hábitat';
+    }
+    if (MC.dailyBadge) MC.dailyBadge();
   }
 
   function logMsg(text) { $('ui-log').textContent = '> ' + text; }
 
   /* ---------- ACCIONES ---------- */
+  function freeGuard() {
+    if (!isFree()) return false;
+    say('¡Ya soy libre! Cuida a otro monster desde el Monsterdex.', 3500);
+    return true;
+  }
+
   $('btn-love').onclick = () => {
-    if (busy()) return;
+    if (busy() || freeGuard()) return;
     playTone('love');
     state.coins += 5;
     setTemporaryMood('happy', 2200);
@@ -519,7 +646,7 @@
   };
 
   $('btn-train').onclick = () => {
-    if (busy()) return;
+    if (busy() || freeGuard()) return;
     if (state.hunger < 15 || state.hp < 20) {
       playTone('angry');
       setTemporaryMood('angry', 2200);
@@ -537,12 +664,12 @@
   };
 
   $('btn-feed').onclick = () => {
-    if (busy()) return;
+    if (busy() || freeGuard()) return;
     if (dropFood()) logMsg('La comida cae al piso... ' + petName() + ' va por ella.');
   };
 
   $('btn-heal').onclick = () => {
-    if (busy()) return;
+    if (busy() || freeGuard()) return;
     playTone('heal');
     state.hp = Math.min(100, state.hp + 30);
     setTemporaryMood('happy', 2000);
@@ -578,8 +705,16 @@
     zoneCooldown[name] = now;
     return true;
   }
+  const FREE_LINES = ['¡Soy libre y feliz!', '¡Gracias por todo, entrenador!', '¡Este es mi hogar!', '¡Cuida a los demás monsters!'];
   function petTap() {
+    if (release) { say('¡Un momento! Ya casi me voy...', 1500); return; }
     if (busy()) { say('¡Shhh! Estoy evolucionando...', 1500); return; }
+    if (isFree()) {
+      playTone('love');
+      burst('heart', petMid(), petTop(), 3);
+      say(FREE_LINES[Math.floor(Math.random() * FREE_LINES.length)], 3000);
+      return;
+    }
     playTone('love');
     setTemporaryMood('happy', 1600);
     burst('heart', petMid(), petTop(), 3);
@@ -607,7 +742,7 @@
     const y = (e.clientY - r.top) * (H / r.height);
     const b = pet.box;
     if (x >= b.x - 2 && x <= b.x + b.w + 2 && y >= b.y - 2 && y <= b.y + b.h + 2) { petTap(); return; }
-    if (busy()) return;
+    if (busy() || isFree()) return;
     if (food || pet.mode === 'eat') { logMsg('Esta ocupado comiendo.'); return; }
     for (let i = 0; i < ZONES.length; i++) {
       const z = ZONES[i];
@@ -622,7 +757,7 @@
   function buildDexItem(key, info) {
     const mm = mon(key);
     const btn = document.createElement('button');
-    btn.className = 'dex-item' + (state.species === key ? ' active' : '') + (mm.stage >= MC.MAX_STAGE ? ' golden' : '');
+    btn.className = 'dex-item' + (state.species === key ? ' active' : '') + (mm.stage >= MC.MAX_STAGE ? ' golden' : '') + (mm.freed ? ' freed' : '');
     const img = document.createElement('img');
     img.alt = info.label;
     img.src = MC.getSprite(key, mm.stage, 'normal', false, false).toDataURL();
@@ -634,7 +769,7 @@
     f.textContent = info.evo.names[mm.stage - 1];
     const b = document.createElement('span');
     b.className = 'dex-biome';
-    b.textContent = 'Fase ' + mm.stage + '/' + MC.MAX_STAGE + ' ' + BULLET + ' ' + info.roomLabel;
+    b.textContent = mm.freed ? 'LIBRE en ' + info.roomLabel : 'Fase ' + mm.stage + '/' + MC.MAX_STAGE + ' ' + BULLET + ' ' + info.roomLabel;
     btn.appendChild(img);
     btn.appendChild(n);
     btn.appendChild(f);
@@ -652,7 +787,9 @@
       $('modal-dex').classList.remove('open');
       const mm2 = M();
       const q = curQuest(mm2, info);
-      say(q ? '¡Hola! Mi reto es: ' + questText(q) + '.' : '¡Hola! Ya alcancé mi forma dorada.', 5200);
+      if (mm2.freed) say('¡Hola! Vivo libre en ' + info.roomLabel + '.', 5200);
+      else say(q ? '¡Hola! Mi reto es: ' + questText(q) + '.' : '¡Hola! Ya alcancé mi forma dorada.', 5200);
+      maybeRelease(3);
     };
     return btn;
   }
@@ -699,7 +836,43 @@
     render();
   }, 20000);
 
+  function beep(freq, dur) {
+    if (!state.sound) return;
+    unlockAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime, d = dur || 0.2;
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'square';
+    o.frequency.value = freq;
+    o.connect(g);
+    g.connect(audioCtx.destination);
+    g.gain.setValueAtTime(0.1, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + d);
+    o.start(now);
+    o.stop(now + d + 0.02);
+  }
+  function giveFood(type) {
+    if (busy()) { logMsg('Espera un momento...'); return false; }
+    if (isFree()) { say('¡Ya soy libre! Dale de comer a otro monster.', 3000); return false; }
+    if (!state.inv[type] || state.inv[type] < 1) return false;
+    if (food) { logMsg('Ya hay comida servida.'); return false; }
+    state.inv[type]--;
+    dropFood(type);
+    saveState();
+    logMsg('Le das ' + MC.FOODS[type].name + ' a ' + petName() + '.');
+    return true;
+  }
+  MC.api = {
+    getState: () => state, save: saveState, render, say, logMsg, act, tone: playTone, beep,
+    mon, M, SP, petName, isFree, busy, giveFood,
+    spriteCanvas: () => MC.getSprite(state.species, M().stage, 'normal', false, false),
+    addCoins: (n) => { state.coins += n; saveState(); render(); },
+    openOnly: (id) => { document.querySelectorAll('.modal-overlay').forEach((el) => el.classList.remove('open')); $(id).classList.add('open'); }
+  };
+
   render();
+  maybeRelease(4);
+  if (MC.extrasInit) MC.extrasInit();
   // Saludo inicial con el reto actual
   setTimeout(() => {
     const m = M(), sp = SP();

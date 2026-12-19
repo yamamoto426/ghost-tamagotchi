@@ -151,10 +151,15 @@ button { font-family: inherit; }
 .btn-train { border-color: #e8903d; }
 .btn-feed { border-color: var(--green); }
 .btn-heal { border-color: var(--blue); }
-.secondary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.sec-btn { background: #3a2a1d; border: 2px solid var(--line); color: var(--ink); padding: 8px 6px; font-size: 12px; font-weight: bold; cursor: pointer; box-shadow: 0 3px 0 #1a120d; }
+.secondary-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.sec-third { grid-column: span 2; }
+.sec-half { grid-column: span 3; }
+.sec-btn { background: #3a2a1d; border: 2px solid var(--line); color: var(--ink); padding: 7px 4px; font-size: 12px; font-weight: bold; cursor: pointer; box-shadow: 0 3px 0 #1a120d; }
 .sec-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #1a120d; }
 .name-btn { border-color: var(--amber); color: #f1c987; }
+.shop-btn-main { border-color: var(--gold); color: #ffe9a8; }
+.sec-btn { position: relative; }
+.badge { position: absolute; top: -6px; right: -4px; background: var(--red); color: #fff; border: 2px solid var(--frame); border-radius: 10px; min-width: 18px; padding: 0 4px; font-size: 10px; line-height: 14px; }
 .hint { margin-top: 7px; font-size: 10px; color: var(--muted); text-align: center; line-height: 1.35; }
 
 /* ===== ESTADO / EVOLUCION ===== */
@@ -185,6 +190,8 @@ button { font-family: inherit; }
 .dex-item { background: #1f1610; border: 2px solid var(--line); padding: 6px; color: var(--ink); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .dex-item.active { border-color: var(--gold); background: #3a2a1d; }
 .dex-item.golden { box-shadow: inset 0 0 10px rgba(245,200,66,0.45); }
+.dex-item.freed { border-color: var(--green); }
+.dex-item.freed .dex-biome { color: var(--green); font-weight: bold; }
 .dex-item img { width: 56px; height: 56px; image-rendering: pixelated; }
 .dex-name { font-size: 13px; font-weight: 900; color: #fff3dc; }
 .dex-form { font-size: 10px; color: var(--gold); font-weight: bold; text-align: center; }
@@ -195,6 +202,31 @@ button { font-family: inherit; }
 .name-row input:focus { outline: none; border-color: var(--amber); }
 .send-btn { background: var(--amber); color: #2a1a0c; border: none; padding: 0 14px; font-weight: bold; font-size: 12px; cursor: pointer; box-shadow: 0 3px 0 #8a5a1c; }
 .send-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #8a5a1c; }
+
+/* ===== TIENDA / MISIONES / JUEGOS ===== */
+.shop-coins { color: var(--gold); font-weight: bold; font-size: 13px; margin-left: auto; margin-right: 8px; }
+.shop-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; max-height: calc(94vh - 110px); }
+.shop-sub { font-size: 12px; font-weight: 900; letter-spacing: 1px; color: var(--amber); border-left: 4px solid var(--amber); padding-left: 6px; margin: 4px 0 0; text-transform: uppercase; }
+.shop-item, .daily-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #1f1610; border: 2px solid var(--line); padding: 7px 8px; }
+.daily-item.claimed { opacity: 0.6; }
+.shop-info { flex: 1; min-width: 0; }
+.shop-name { font-size: 12px; font-weight: 900; color: #fff3dc; margin-bottom: 2px; }
+.shop-desc { font-size: 10px; color: var(--muted); margin-top: 2px; line-height: 1.3; }
+.shop-btns { display: flex; gap: 5px; align-items: center; }
+.shop-btn { border: 2px solid var(--amber); background: #3a2a1d; color: #ffe9a8; font-weight: bold; font-size: 11px; padding: 6px 8px; cursor: pointer; box-shadow: 0 3px 0 #1a120d; white-space: nowrap; }
+.shop-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #1a120d; }
+.shop-btn.give { border-color: var(--green); color: #cfeeb8; }
+.shop-owned { color: var(--green); font-size: 11px; font-weight: bold; white-space: nowrap; }
+.game-pick { display: block; width: 100%; text-align: left; background: #1f1610; border: 2px solid var(--amber); color: var(--ink); padding: 10px; margin-bottom: 8px; cursor: pointer; box-shadow: 0 3px 0 #1a120d; }
+.game-pick b { display: block; font-size: 14px; color: var(--gold); margin-bottom: 3px; }
+.game-pick span { font-size: 11px; color: var(--muted); line-height: 1.3; }
+.game-pick:active { transform: translateY(2px); box-shadow: 0 1px 0 #1a120d; }
+.game-hud { display: flex; justify-content: space-between; font-size: 14px; font-weight: bold; color: var(--gold); margin-bottom: 6px; }
+#game-canvas { display: block; width: 100%; max-width: 320px; margin: 0 auto; aspect-ratio: 1; image-rendering: pixelated; border: 3px solid #3b2418; touch-action: none; background: #9ec9e0; }
+.pad-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 280px; margin: 0 auto; }
+.pad { aspect-ratio: 1.3; border: 3px solid #1a120d; opacity: 0.55; cursor: pointer; box-shadow: 0 4px 0 #1a120d; }
+.pad.lit { opacity: 1; filter: brightness(1.4); transform: scale(1.04); }
+.game-result-text { white-space: pre-line; text-align: center; font-size: 15px; font-weight: 900; color: var(--gold); text-shadow: 1px 1px 0 #6a4a10; margin: 14px 0; line-height: 1.5; }
 
 /* ===== MODO HORIZONTAL: pantallas de Raspberry (480x320, 800x480, 1024x600...) ===== */
 @media (orientation: landscape) and (min-width: 560px) {

@@ -143,6 +143,8 @@
     if (v.rain) for (let i = 1; i < w; i += 4) for (let j = (i * 3) % 7; j < h - 2; j += 7) px(g, x + i, y + j, 1, 3, '#e8f4f8');
   }
 
+  MC.landscape = landscape;
+
   function paintWall(g, r) {
     px(g, 0, 0, W, WALL_Y, r.wall);
     px(g, 0, 0, W, 5, r.wall2);
@@ -232,7 +234,69 @@
     }
   }
 
-  MC.buildScene = function (roomKey) {
+
+  /* ====== HABITAT: donde viven libres los monsters Golden ====== */
+  const HAB = {
+    selva:    { ground: '#4f8a4f', g2: '#3f7a3f', tree: 'broad',  tc: '#2f6a3a', tc2: '#4f9a4f' },
+    montana:  { ground: '#8a8f98', g2: '#6e737c', tree: 'pine',   tc: '#3f6a4a', tc2: '#5a8a5a' },
+    cumbre:   { ground: '#dfe8f2', g2: '#b8c6d8', tree: 'none' },
+    caribe:   { ground: '#e6cf8f', g2: '#d4b872', tree: 'palm',   tc: '#3f8a4f', tc2: '#5fb06f' },
+    humedal:  { ground: '#6fb7d6', g2: '#5aa0c0', tree: 'reeds' },
+    lluvia:   { ground: '#3f7a5a', g2: '#2f6a4a', tree: 'broad',  tc: '#2f7a5a', tc2: '#4f9a7a' },
+    amazonas: { ground: '#4a7a3a', g2: '#3a6a2a', tree: 'tall',   tc: '#2f6a3a', tc2: '#4f8a4a' },
+    llanos:   { ground: '#a4c25a', g2: '#8fae4a', tree: 'lone',   tc: '#5a8a3a', tc2: '#7aaa4a' },
+    hogar:    { ground: '#7ab05a', g2: '#5a9a3a', tree: 'fence' },
+    costa:    { ground: '#e8d8a0', g2: '#d4c080', tree: 'rocks' }
+  };
+  function tree(g, kind, x, base, h, hb) {
+    if (kind === 'broad' || kind === 'tall') {
+      const th = kind === 'tall' ? h + 12 : h;
+      px(g, x - 1, base - th, 3, th, '#5a3c1e');
+      ell(g, x, base - th, 11, kind === 'tall' ? 7 : 8, hb.tc);
+      ell(g, x - 3, base - th - 2, 7, 5, hb.tc2);
+      ell(g, x + 5, base - th + 1, 5, 4, hb.tc2);
+    } else if (kind === 'pine') {
+      px(g, x, base - 6, 2, 6, '#5a3c1e');
+      for (let i = 0; i < 3; i++) { const w = 12 - i * 3; px(g, x + 1 - Math.floor(w / 2), base - 8 - i * 6, w, 6, i % 2 ? hb.tc2 : hb.tc); }
+    } else if (kind === 'palm') {
+      px(g, x, base - h, 2, h, '#7a5a30');
+      [[-6, 0], [4, 0], [-4, -3], [2, -3], [-1, -5]].forEach((p) => { px(g, x + p[0], base - h + p[1], 6, 2, hb.tc); px(g, x + p[0] + 1, base - h + p[1] - 1, 4, 1, hb.tc2); });
+    } else if (kind === 'lone') {
+      px(g, x, base - h, 2, h, '#5a3c1e');
+      ell(g, x + 1, base - h - 1, 12, 4, hb.tc); ell(g, x + 1, base - h - 3, 8, 2, hb.tc2);
+    }
+  }
+  MC.buildHabitat = function (roomKey) {
+    const r = ROOMS[roomKey] || ROOMS.selva;
+    const hb = HAB[roomKey] || HAB.selva;
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const g = c.getContext('2d');
+    landscape(g, 0, 0, W, 78, r.view);
+    if (r.view.clouds || roomKey === 'montana' || roomKey === 'llanos') {
+      px(g, 14, 12, 14, 3, '#ffffff'); px(g, 18, 10, 7, 2, '#ffffff'); px(g, 84, 18, 16, 3, '#ffffff'); px(g, 90, 16, 8, 2, '#ffffff');
+    }
+    px(g, 0, 70, W, H - 70, hb.ground);
+    for (let i = 0; i < 90; i++) {
+      const x = (i * 53) % W, y = 72 + ((i * 29) % (H - 74));
+      if (hb.tree === 'reeds' || roomKey === 'humedal') px(g, x, y, 3, 1, i % 2 ? '#8fcfe6' : hb.g2);
+      else { px(g, x, y, 1, 2, hb.g2); if (i % 5 === 0) px(g, x + 1, y, 1, 1, '#f6c344'); if (i % 7 === 0) px(g, x, y - 1, 1, 1, '#e0505a'); }
+    }
+    const t = hb.tree;
+    if (t === 'broad' || t === 'tall') { tree(g, t, 18, 76, 22, hb); tree(g, t, 108, 78, 26, hb); tree(g, t, 70, 70, 16, hb); }
+    else if (t === 'pine') { tree(g, t, 14, 76, 0, hb); tree(g, t, 100, 78, 0, hb); tree(g, t, 116, 74, 0, hb); }
+    else if (t === 'palm') { tree(g, t, 16, 80, 34, hb); tree(g, t, 108, 82, 38, hb); }
+    else if (t === 'lone') { tree(g, t, 100, 76, 26, hb); }
+    else if (t === 'reeds') { [10, 16, 22, 100, 108, 116].forEach((x, i) => { px(g, x, 56 + i % 3 * 3, 1, 26, '#7a8a3a'); px(g, x - 1, 54 + i % 3 * 3, 3, 6, '#6a4a2a'); }); ell(g, 64, 96, 22, 5, '#8fcfe6'); ell(g, 78, 97, 3, 1, '#4f9a4a'); }
+    else if (t === 'fence') { for (let x = 4; x < W; x += 12) { px(g, x, 62, 3, 18, '#b88a4a'); } px(g, 0, 66, W, 2, '#a07a3a'); px(g, 0, 74, W, 2, '#a07a3a'); [[20, 84], [60, 88], [100, 84]].forEach((p) => { px(g, p[0], p[1], 1, 4, '#4f8a4f'); px(g, p[0] - 1, p[1] - 2, 3, 3, '#e0505a'); }); }
+    else if (t === 'rocks') { ell(g, 14, 78, 12, 6, '#7a7f88'); ell(g, 14, 76, 8, 4, '#9a9fa8'); ell(g, 112, 80, 10, 5, '#7a7f88'); ell(g, 112, 78, 6, 3, '#9a9fa8'); }
+    if (r.view.rain) for (let i = 0; i < 40; i++) px(g, (i * 37) % W, (i * 23) % 100, 1, 3, '#e8f4f8');
+    return c;
+  };
+
+  MC.buildScene = function (roomKey, decor) {
+    decor = decor || {};
     const r = ROOMS[roomKey] || ROOMS.selva;
     const c = document.createElement('canvas');
     c.width = W;
@@ -242,6 +306,7 @@
     paintFloor(g, r);
 
     // alfombra
+    if (decor.rug) { ell(g, 64, 92, 43, 10, '#f6c344'); ell(g, 64, 92, 41, 9, '#b8851a'); }
     ell(g, 64, 92, 40, 9, r.rug[0]);
     ell(g, 64, 92, 37, 7, r.rug[1]);
     ell(g, 64, 92, 28, 4, r.rug[2]);
@@ -329,6 +394,18 @@
 
     // adornos propios del cuarto
     (r.items || []).forEach((k) => { if (ITEMS[k]) ITEMS[k](g); });
+
+    // cama acolchada
+    if (decor.bed) {
+      ell(g, 17, 99, 13, 5, '#7a2a24'); ell(g, 17, 98, 12, 4, '#b0433a'); ell(g, 17, 97, 8, 2, '#d9806a');
+      px(g, 11, 96, 2, 1, '#f3d9b0'); px(g, 20, 97, 2, 1, '#f3d9b0');
+    }
+    // lampara de pie
+    if (decor.lamp) {
+      px(g, 120, 66, 2, 32, '#5a4a3a'); px(g, 116, 96, 10, 3, '#3a2e24');
+      px(g, 115, 58, 12, 8, '#f6c344'); px(g, 116, 58, 10, 2, '#fff3a0'); px(g, 114, 66, 14, 1, '#b8851a');
+      g.globalAlpha = 0.14; ell(g, 121, 70, 14, 12, '#ffd27a'); g.globalAlpha = 1;
+    }
 
     // bandeja con taza
     px(g, 98, 94, 16, 4, '#6e4223');

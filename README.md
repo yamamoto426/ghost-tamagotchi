@@ -42,3 +42,11 @@ git push -u origin main
 - Cada monster vive en su propio cuarto (selva, paramo, cumbre, caribe, humedal...).
 - Pantalla compacta: en horizontal usa dos columnas, pensada para pantallas de Raspberry Pi.
 - Se quito el chat con IA.
+
+## v7.0 - Tienda, misiones, minijuegos y liberacion
+
+- Tienda: comida especial (mas XP) y mejoras permanentes del cuarto.
+- Misiones diarias: 3 retos al dia con premio en monedas y bonus por completarlas.
+- Minijuegos: Atrapa frutas y Memoria de huellas (dan monedas y XP).
+- Al llegar a la forma GOLDEN, el monster abre la puerta y queda libre en su habitat.
+  Puedes visitarlo desde el Monsterdex.

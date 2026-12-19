@@ -14,16 +14,39 @@
   // XP necesaria para pasar de la fase 1->2, 2->3, 3->4, 4->5 (lento a proposito)
   MC.NEED = [80, 130, 190, 270];
   // XP base por accion (x2 en la accion "foco" de cada monster)
-  MC.XP_BASE = { love: 3, train: 6, feed: 5, heal: 2, fire: 3, shelf: 3, plant: 3, window: 3, pet: 1 };
+  MC.XP_BASE = { love: 3, train: 6, feed: 5, heal: 2, fire: 3, shelf: 3, plant: 3, window: 3, pet: 1, play: 4 };
   MC.ACT_TEXT = {
     feed: 'dale de comer', love: 'acaríciale', train: 'entrénalo', heal: 'cúralo',
     fire: 'llévalo a la chimenea', shelf: 'déjalo leer en el librero',
-    plant: 'déjalo regar la planta', window: 'déjalo mirar por la ventana', pet: 'tócalo'
+    plant: 'déjalo regar la planta', window: 'déjalo mirar por la ventana', pet: 'tócalo',
+    play: 'juega un minijuego'
   };
   MC.FOCUS_TEXT = {
     feed: 'comer', love: 'las caricias', train: 'entrenar', heal: 'los cuidados',
-    fire: 'la chimenea', shelf: 'leer', plant: 'regar la planta', window: 'mirar por la ventana', pet: 'jugar contigo'
+    fire: 'la chimenea', shelf: 'leer', plant: 'regar la planta', window: 'mirar por la ventana', pet: 'jugar contigo', play: 'los minijuegos'
   };
+
+  // ---- Tienda: comida especial (se compra y se da cuando quieras) ----
+  MC.FOODS = {
+    apple: { name: 'Manzana', price: 0, hunger: 25, hp: 0, xpMul: 1, desc: 'Gratis, siempre disponible' },
+    mango: { name: 'Mango dorado', price: 40, hunger: 35, hp: 0, xpMul: 2, desc: 'XP x2 al comer, +35 saciedad' },
+    feast: { name: 'Banquete real', price: 90, hunger: 60, hp: 20, xpMul: 3, desc: 'XP x3, +60 saciedad, +20 salud' }
+  };
+  // ---- Tienda: mejoras permanentes del cuarto ----
+  MC.DECOR = {
+    rug:    { name: 'Alfombra real', price: 80, desc: 'Borde dorado en tu alfombra' },
+    lamp:   { name: 'Lámpara de pie', price: 60, desc: 'Luz cálida junto al librero' },
+    bed:    { name: 'Cama acolchada', price: 100, desc: 'Un rincón para descansar' },
+    lights: { name: 'Guirnalda de luces', price: 50, desc: 'Luces que parpadean en la pared' }
+  };
+  // ---- Misiones diarias: [accion, veces] ----
+  MC.DAILY_POOL = [
+    ['love', 3], ['love', 4], ['feed', 2], ['feed', 3], ['train', 2], ['play', 1], ['play', 2],
+    ['window', 2], ['shelf', 2], ['plant', 2], ['fire', 2], ['heal', 1], ['pet', 4]
+  ];
+  MC.DAILY_ALL_BONUS = 30;
+  // Premio por liberar a un monster Golden
+  MC.FREE_BONUS = 200;
 
   // Cada especie: aspecto chibi (fases 1-4), cuarto propio y su camino de evolucion
   // evo.focus  = accion que da el doble de XP
@@ -76,21 +99,21 @@
       ear: 'round', body: '#c9772e', sec: '#fff4e0', belly: '#ffe3b8', cheek: '#e0705a',
       marks: [[6,9,'l'],[7,9,'l'],[8,9,'l'],[9,9,'l'],[6,10,'l'],[9,10,'l'],[3,6,'w'],[12,6,'w']],
       evo: { names: ['Tití Bebé', 'Tití Saltarín', 'Tití Acróbata', 'Señor de las Lianas', 'Tití Golden'],
-             focus: 'plant', part: 'manos', quests: [['plant', 3], ['train', 3], ['feed', 3], ['plant', 5]] }
+             focus: 'plant', part: 'manos', quests: [['plant', 3], ['play', 2], ['feed', 3], ['plant', 5]] }
     },
     conejo: {
       name: 'CONEJO', label: 'Conejo', room: 'llanos', roomLabel: 'LLANOS',
       ear: 'tall', body: '#f5b5d3', sec: '#d9608f', belly: '#fff0f6', cheek: '#e8708f',
       marks: [[7,10,'s'],[8,10,'s']],
       evo: { names: ['Gazapo', 'Conejo Veloz', 'Conejo del Llano', 'Rey de la Sabana', 'Conejo Golden'],
-             focus: 'pet', part: 'orejas', quests: [['pet', 5], ['feed', 3], ['train', 3], ['pet', 8]] }
+             focus: 'pet', part: 'orejas', quests: [['pet', 5], ['play', 2], ['train', 3], ['pet', 8]] }
     },
     pinscher: {
       name: 'PINSCHER', label: 'Pinscher', room: 'hogar', roomLabel: 'HOGAR',
       ear: 'pointy', body: '#3b2f2a', sec: '#c27a30', belly: '#c27a30', cheek: '#8a5a3a', line: '#120c0b', dark: true,
       marks: [[4,6,'y'],[11,6,'y'],[6,10,'s'],[9,10,'s']],
       evo: { names: ['Cachorro Valiente', 'Pinscher Alerta', 'Pinscher Guardián', 'Campeón del Hogar', 'Pinscher Golden'],
-             focus: 'train', part: 'patas', quests: [['train', 4], ['love', 3], ['window', 3], ['train', 6]] }
+             focus: 'train', part: 'patas', quests: [['train', 4], ['play', 3], ['window', 3], ['train', 6]] }
     },
     pitbull: {
       name: 'PITBULL', label: 'Pitbull', room: 'costa', roomLabel: 'COSTA',

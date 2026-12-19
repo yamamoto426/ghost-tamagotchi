@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Colombia Monster Tamagotchi v6.0</title>
+  <title>Colombia Monster Tamagotchi v7.0</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="src/css/style.css?v=6.0" />
+  <link rel="stylesheet" href="src/css/style.css?v=7.0" />
 </head>
 <body>
   <main class="device-frame">
@@ -51,8 +51,11 @@
             <button id="btn-heal" class="action-btn btn-heal" title="Curar">&#x1F48A;</button>
           </div>
           <div class="secondary-grid">
-            <button id="btn-dex" class="sec-btn">&#x1F3C6; Monsterdex</button>
-            <button id="btn-name" class="sec-btn name-btn">&#x270F;&#xFE0F; Nombre</button>
+            <button id="btn-daily" class="sec-btn sec-third">&#x1F4CB; Misiones <span id="daily-badge" class="badge" hidden></span></button>
+            <button id="btn-games" class="sec-btn sec-third">&#x1F3AE; Juegos</button>
+            <button id="btn-shop" class="sec-btn sec-third shop-btn-main">&#x1F6D2; Tienda</button>
+            <button id="btn-dex" class="sec-btn sec-half">&#x1F3C6; Monsterdex</button>
+            <button id="btn-name" class="sec-btn sec-half name-btn">&#x270F;&#xFE0F; Nombre</button>
           </div>
           <p class="hint">Toca a tu mascota, la chimenea, el librero, la planta o la ventana.</p>
         </section>
@@ -120,9 +123,71 @@
     </div>
   </div>
 
-  <script charset="utf-8" src="src/js/data.js?v=6.0"></script>
-  <script charset="utf-8" src="src/js/sprites.js?v=6.0"></script>
-  <script charset="utf-8" src="src/js/rooms.js?v=6.0"></script>
-  <script charset="utf-8" src="src/js/app.js?v=6.0"></script>
+  <!-- Modal Tienda -->
+  <div id="modal-shop" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>&#x1F6D2; TIENDA</h3>
+        <span class="shop-coins">&#x1FA99; <b id="shop-coins">0</b></span>
+        <button id="close-shop" class="close-btn" aria-label="Cerrar">X</button>
+      </div>
+      <div id="shop-list" class="shop-list"></div>
+    </div>
+  </div>
+
+  <!-- Modal Misiones diarias -->
+  <div id="modal-daily" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>&#x1F4CB; MISIONES DEL DÍA</h3>
+        <button id="close-daily" class="close-btn" aria-label="Cerrar">X</button>
+      </div>
+      <div id="daily-list" class="shop-list"></div>
+      <p id="daily-note" class="hint"></p>
+    </div>
+  </div>
+
+  <!-- Modal Minijuegos -->
+  <div id="modal-games" class="modal-overlay">
+    <div class="modal-card game-card">
+      <div class="modal-head">
+        <h3>&#x1F3AE; MINIJUEGOS</h3>
+        <button id="close-games" class="close-btn" aria-label="Cerrar">X</button>
+      </div>
+      <div id="game-menu">
+        <button id="pick-catch" class="game-pick"><b>&#x1F34E; Atrapa frutas</b><span>Mueve a tu mascota y atrapa frutas. ¡Esquiva las piedras! (30 s)</span></button>
+        <button id="pick-memory" class="game-pick"><b>&#x1F43E; Memoria de huellas</b><span>Repite la secuencia de colores. Cada nivel es más largo.</span></button>
+        <p id="game-best" class="hint"></p>
+        <p class="hint">Cada partida gasta 8% de saciedad y da XP y monedas.</p>
+      </div>
+      <div id="game-catch" hidden>
+        <div class="game-hud"><span>&#x1F34E; <b id="g-score">0</b></span><span>&#x23F1; <b id="g-time">30</b></span></div>
+        <canvas id="game-canvas" width="96" height="96"></canvas>
+        <p class="hint">Desliza el dedo sobre el juego (o usa las flechas &larr; &rarr;)</p>
+      </div>
+      <div id="game-memory" hidden>
+        <div class="game-hud"><span>Nivel <b id="m-level">0</b></span><span id="m-status"></span></div>
+        <div class="pad-grid">
+          <button id="pad-0" class="pad" aria-label="Rojo"></button>
+          <button id="pad-1" class="pad" aria-label="Azul"></button>
+          <button id="pad-2" class="pad" aria-label="Verde"></button>
+          <button id="pad-3" class="pad" aria-label="Amarillo"></button>
+        </div>
+      </div>
+      <div id="game-result" hidden>
+        <p id="game-result-text" class="game-result-text"></p>
+        <div class="name-row">
+          <button id="game-again" class="send-btn">Otra vez</button>
+          <button id="game-menu-btn" class="send-btn">Menú</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script charset="utf-8" src="src/js/data.js?v=7.0"></script>
+  <script charset="utf-8" src="src/js/sprites.js?v=7.0"></script>
+  <script charset="utf-8" src="src/js/rooms.js?v=7.0"></script>
+  <script charset="utf-8" src="src/js/app.js?v=7.0"></script>
+  <script charset="utf-8" src="src/js/extras.js?v=7.0"></script>
 </body>
 </html>
