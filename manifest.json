@@ -3,10 +3,10 @@
   "short_name": "MonsterGO",
   "description": "Mascota virtual pixel art de fauna monster colombiana con modo offline y radar social.",
   "start_url": "./index.html",
-  "display": "fullscreen",
+  "display": "standalone",
   "background_color": "#07090e",
   "theme_color": "#0f131c",
-  "orientation": "any",
+  "orientation": "portrait",
   "icons": [
     {
       "src": "assets/icon-192.svg",

@@ -51,9 +51,9 @@ git push -u origin main
 - Al llegar a la forma GOLDEN, el monster abre la puerta y queda libre en su habitat.
   Puedes visitarlo desde el Monsterdex.
 
-## v8.0 - Pantalla completa, minijuego propio y accesorios
+## v8.1 - Marco de consola, minijuego propio y accesorios
 
-- Pantalla completa inmersiva (el cuarto llena toda la pantalla) con botones y barras mas grandes.
-- Modo horizontal pensado para pantallas de Raspberry Pi.
-- Cada animal tiene su propio minijuego ligado a su habitat; para evolucionar debe superar una meta de puntos.
+- Marco de consola de juego que se adapta a cualquier pantalla (vertical y horizontal, Raspberry Pi).
+- Botones y barras mas grandes.
+- Cada animal tiene su propio minijuego; para evolucionar debe superar una meta de puntos.
 - Cada animal colecciona sus accesorios (4 por animal) con pequenas animaciones.

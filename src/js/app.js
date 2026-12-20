@@ -24,7 +24,7 @@
   function defaultState() {
     return {
       species: 'leopardo', coins: 150, hp: 100, hunger: 85, mood: 'normal', sound: true, monsters: {},
-      inv: { mango: 0, feast: 0 }, decor: {}, daily: null, best: {}, acc: {}, accDone: {}, fs: true
+      inv: { mango: 0, feast: 0 }, decor: {}, daily: null, best: {}, acc: {}, accDone: {}
     };
   }
   function cleanMonster(m) {
@@ -76,7 +76,7 @@
       SPECIES[k].acc.forEach((a) => { if (ac[k] && ac[k][a.id]) s.acc[k][a.id] = true; });
       if (ad[k]) s.accDone[k] = true;
     });
-    if (typeof s.fs !== 'boolean') s.fs = true;
+    delete s.fs;
     if (!s.daily || typeof s.daily !== 'object' || !Array.isArray(s.daily.m)) s.daily = null;
     return s;
   }
@@ -943,23 +943,8 @@
   $('close-name').onclick = () => $('modal-name').classList.remove('open');
 
 
-  /* ---------- PANTALLA COMPLETA Y DISENO ---------- */
+  /* ---------- DISENO ADAPTABLE (consola) ---------- */
   const rootEl = document.documentElement;
-  function inFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
-  function goFullscreen() {
-    try {
-      const el = document.documentElement;
-      const fn = el.requestFullscreen || el.webkitRequestFullscreen;
-      if (fn) { const r = fn.call(el); if (r && r.catch) r.catch(() => {}); }
-    } catch (e) {}
-  }
-  function leaveFullscreen() {
-    try {
-      const fn = document.exitFullscreen || document.webkitExitFullscreen;
-      if (fn) { const r = fn.call(document); if (r && r.catch) r.catch(() => {}); }
-    } catch (e) {}
-  }
-  function updateFsButton() { const b = $('btn-fs'); if (b) b.textContent = inFullscreen() ? '\u2715' : '\u26F6'; }
   function applyBackground() {
     const sp = SP();
     const r = MC.ROOMS[sp.room];
@@ -971,31 +956,21 @@
   function layout() {
     const area = $('scene-area');
     if (!area) return;
+    // Altura real visible (evita que las barras del navegador tapen el borde de abajo)
+    rootEl.style.setProperty('--app-h', window.innerHeight + 'px');
     const dpr = window.devicePixelRatio || 1;
-    const rect = area.getBoundingClientRect();
-    const raw = Math.min(rect.width / W, rect.height / H);
-    const sc = Math.max(1, Math.floor(raw * dpr * 4) / (dpr * 4));
-    const cw = Math.round(W * sc), ch = Math.round(H * sc);
+    const aw = area.clientWidth, ah = area.clientHeight;
+    if (aw < 20 || ah < 20) return;
+    const raw = Math.min(aw / W, ah / H);
+    const sc = Math.max(0.5, Math.floor(raw * dpr * 4) / (dpr * 4));
     const scr = $('screen');
-    scr.style.width = cw + 'px';
-    scr.style.height = ch + 'px';
-    const r2 = scr.getBoundingClientRect();
-    rootEl.style.setProperty('--wally', Math.round(r2.top + 72 * sc) + 'px');
-    rootEl.style.setProperty('--canvas-bottom', Math.round(r2.bottom) + 'px');
+    scr.style.width = Math.round(W * sc) + 'px';
+    scr.style.height = Math.round(H * sc) + 'px';
+    rootEl.style.setProperty('--wally', Math.round(scr.offsetTop + 72 * sc) + 'px');
     applyBackground();
   }
   window.addEventListener('resize', layout);
-  window.addEventListener('orientationchange', () => setTimeout(layout, 120));
-  document.addEventListener('fullscreenchange', () => { updateFsButton(); setTimeout(layout, 120); });
-  document.addEventListener('webkitfullscreenchange', () => { updateFsButton(); setTimeout(layout, 120); });
-  document.addEventListener('pointerdown', () => { if (state.fs && !inFullscreen()) goFullscreen(); }, true);
-  $('btn-fs').onclick = (e) => {
-    if (e) e.stopPropagation();
-    if (inFullscreen()) { state.fs = false; leaveFullscreen(); }
-    else { state.fs = true; goFullscreen(); }
-    saveState();
-    setTimeout(updateFsButton, 200);
-  };
+  window.addEventListener('orientationchange', () => setTimeout(layout, 150));
 
   /* ---------- DESGASTE NATURAL ---------- */
   setInterval(() => {
@@ -1044,7 +1019,7 @@
   render();
   layout();
   setTimeout(layout, 150);
-  updateFsButton();
+  setTimeout(layout, 600);
   maybeRelease(4);
   if (MC.extrasInit) MC.extrasInit();
   // Saludo inicial con el reto actual
