@@ -57,3 +57,10 @@ git push -u origin main
 - Botones y barras mas grandes.
 - Cada animal tiene su propio minijuego; para evolucionar debe superar una meta de puntos.
 - Cada animal colecciona sus accesorios (4 por animal) con pequenas animaciones.
+
+## v8.1 - Marco de consola, minijuego propio y accesorios
+
+- Marco de consola de juego que se adapta a cualquier pantalla (vertical y horizontal, Raspberry Pi).
+- Botones y barras mas grandes.
+- Cada animal tiene su propio minijuego; para evolucionar debe superar una meta de puntos.
+- Cada animal colecciona sus accesorios (4 por animal) con pequenas animaciones.
