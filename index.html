@@ -2,99 +2,103 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Colombia Monster Tamagotchi v7.0</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#17110d" />
+  <title>Colombia Monster Tamagotchi v8.0</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="src/css/style.css?v=7.0" />
+  <link rel="stylesheet" href="src/css/style.css?v=8.0" />
 </head>
 <body>
-  <main class="device-frame">
+  <div id="stage">
     <header class="top-bar">
       <h1 class="logo"><span class="logo-a">COLOMBIA</span><span class="logo-b">MONSTER</span></h1>
       <div class="top-right">
         <div class="coin-pill">&#x1FA99; <span id="ui-coins">150</span></div>
-        <button id="ui-sound" class="sound-btn" aria-label="Sonido">&#x1F50A;</button>
+        <button id="ui-sound" class="icon-btn" aria-label="Sonido">&#x1F50A;</button>
+        <button id="btn-fs" class="icon-btn" aria-label="Pantalla completa">&#x26F6;</button>
       </div>
     </header>
 
-    <div class="layout">
-      <section class="col-left">
-        <div class="species-bar">
-          <div class="name-block">
-            <button id="ui-name" class="pet-name" aria-label="Cambiar nombre">Leopardo</button>
-            <div id="ui-species" class="species-title">LEOPARDO &#x2022; MADERA</div>
-          </div>
-          <div class="stage-block">
-            <div id="ui-form" class="form-name">Cachorro Manchado</div>
-            <div id="ui-stage" class="stage-badge">FASE 1/5</div>
-          </div>
+    <section class="title-block">
+      <div class="name-block">
+        <button id="ui-name" class="pet-name" aria-label="Cambiar nombre">Leopardo</button>
+        <div id="ui-species" class="species-title">LEOPARDO &#x2022; MADERA</div>
+      </div>
+      <div class="stage-block">
+        <div id="ui-form" class="form-name">Cachorro Manchado</div>
+        <div id="ui-stage" class="stage-badge">FASE 1/5</div>
+      </div>
+    </section>
+
+    <section id="scene-area" class="scene-area">
+      <div id="screen" class="stage-1">
+        <div class="hud-top">
+          <span id="hud-hp" class="hud-tag">HP:100%</span>
+          <span id="hud-mood" class="hud-tag">NORMAL</span>
+          <span id="hud-fd" class="hud-tag">FD:85%</span>
         </div>
+        <canvas id="scene" width="128" height="112" aria-label="Habitacion de tu mascota"></canvas>
+        <div id="ui-say" class="say-bubble"></div>
+        <div id="ui-biome" class="biome-pill">SELVA</div>
+      </div>
+    </section>
 
-        <section id="screen" class="stage-1">
-          <div class="hud-top">
-            <span id="hud-hp" class="hud-tag">HP:100%</span>
-            <span id="hud-mood" class="hud-tag">NORMAL</span>
-            <span id="hud-fd" class="hud-tag">FD:85%</span>
-          </div>
-          <canvas id="scene" width="128" height="112" aria-label="Habitacion de tu mascota"></canvas>
-          <div id="ui-say" class="say-bubble"></div>
-          <div id="ui-biome" class="biome-pill">SELVA</div>
-        </section>
-      </section>
+    <section class="panel">
+      <div class="action-grid">
+        <button id="btn-love" class="action-btn btn-love" title="Acariciar">&#x2764;&#xFE0F;</button>
+        <button id="btn-train" class="action-btn btn-train" title="Entrenar">&#x2694;&#xFE0F;</button>
+        <button id="btn-feed" class="action-btn btn-feed" title="Alimentar">&#x1F34E;</button>
+        <button id="btn-heal" class="action-btn btn-heal" title="Curar">&#x1F48A;</button>
+      </div>
 
-      <section class="col-right">
-        <section class="controls-box">
-          <div class="action-grid">
-            <button id="btn-love" class="action-btn btn-love" title="Acariciar">&#x2764;&#xFE0F;</button>
-            <button id="btn-train" class="action-btn btn-train" title="Entrenar">&#x2694;&#xFE0F;</button>
-            <button id="btn-feed" class="action-btn btn-feed" title="Alimentar">&#x1F34E;</button>
-            <button id="btn-heal" class="action-btn btn-heal" title="Curar">&#x1F48A;</button>
-          </div>
-          <div class="secondary-grid">
-            <button id="btn-daily" class="sec-btn sec-third">&#x1F4CB; Misiones <span id="daily-badge" class="badge" hidden></span></button>
-            <button id="btn-games" class="sec-btn sec-third">&#x1F3AE; Juegos</button>
-            <button id="btn-shop" class="sec-btn sec-third shop-btn-main">&#x1F6D2; Tienda</button>
-            <button id="btn-dex" class="sec-btn sec-half">&#x1F3C6; Monsterdex</button>
-            <button id="btn-name" class="sec-btn sec-half name-btn">&#x270F;&#xFE0F; Nombre</button>
-          </div>
-          <p class="hint">Toca a tu mascota, la chimenea, el librero, la planta o la ventana.</p>
-        </section>
+      <div class="menu-grid">
+        <button id="btn-daily" class="menu-btn"><span class="mi">&#x1F4CB;</span>Misiones<span id="daily-badge" class="badge" hidden></span></button>
+        <button id="btn-games" class="menu-btn"><span class="mi">&#x1F3AE;</span>Juego</button>
+        <button id="btn-shop" class="menu-btn hot"><span class="mi">&#x1F6D2;</span>Tienda</button>
+        <button id="btn-dex" class="menu-btn"><span class="mi">&#x1F3C6;</span>Dex</button>
+        <button id="btn-name" class="menu-btn"><span class="mi">&#x270F;&#xFE0F;</span>Nombre</button>
+      </div>
 
-        <section class="stats-box">
-          <h2 class="panel-title">Evolución</h2>
-          <div class="stat-row">
-            <span>Energía</span>
-            <div class="bar-track"><div id="bar-xp" class="bar-fill"></div></div>
-            <span id="num-xp" class="stat-num">0%</span>
-          </div>
+      <h2 class="panel-title">Evolución</h2>
+      <div class="stat-row">
+        <span>Energía</span>
+        <div class="bar-track"><div id="bar-xp" class="bar-fill"></div></div>
+        <span id="num-xp" class="stat-num">0%</span>
+      </div>
+      <div class="trial-row">
+        <div class="trial-info">
           <div class="quest-line">
-            <span id="ui-quest-text" class="quest-text">Reto</span>
-            <span id="ui-quest-count" class="quest-count">0/3</span>
+            <span id="ui-quest-text" class="quest-text">Prueba</span>
+            <span id="ui-quest-count" class="quest-count">0/8</span>
           </div>
-          <div class="bar-track quest-track"><div id="bar-quest" class="bar-fill"></div></div>
+          <div class="bar-track"><div id="bar-quest" class="bar-fill"></div></div>
+        </div>
+        <button id="btn-trial" class="trial-btn">&#x25B6; Jugar</button>
+      </div>
 
-          <h2 class="panel-title panel-title-2">Estado</h2>
-          <div class="stat-row">
-            <span>Salud</span>
-            <div class="bar-track"><div id="bar-hp" class="bar-fill"></div></div>
-            <span id="num-hp" class="stat-num">100%</span>
-          </div>
-          <div class="stat-row">
-            <span>Saciedad</span>
-            <div class="bar-track"><div id="bar-hunger" class="bar-fill"></div></div>
-            <span id="num-hunger" class="stat-num">85%</span>
-          </div>
+      <div class="stat-pair">
+        <div class="stat-row mini">
+          <span>&#x2764;&#xFE0F;</span>
+          <div class="bar-track"><div id="bar-hp" class="bar-fill"></div></div>
+          <span id="num-hp" class="stat-num">100%</span>
+        </div>
+        <div class="stat-row mini">
+          <span>&#x1F356;</span>
+          <div class="bar-track"><div id="bar-hunger" class="bar-fill"></div></div>
+          <span id="num-hunger" class="stat-num">85%</span>
+        </div>
+      </div>
 
-          <div id="ui-log" class="terminal-log">&gt; Sistema Monster-CO listo.</div>
-
-          <footer class="footer-bar">
-            <span>Creado por &#x5C71;&#x672C; (Yamamoto)</span>
-            <button id="btn-reset" class="reset-link">Reiniciar</button>
-          </footer>
-        </section>
-      </section>
-    </div>
-  </main>
+      <div id="ui-log" class="terminal-log">&gt; Sistema Monster-CO listo.</div>
+      <footer class="footer-bar">
+        <span>Creado por &#x5C71;&#x672C; (Yamamoto)</span>
+        <button id="btn-reset" class="reset-link">Reiniciar</button>
+      </footer>
+    </section>
+  </div>
 
   <!-- Modal Monsterdex -->
   <div id="modal-dex" class="modal-overlay">
@@ -147,26 +151,26 @@
     </div>
   </div>
 
-  <!-- Modal Minijuegos -->
+  <!-- Modal Minijuego propio -->
   <div id="modal-games" class="modal-overlay">
     <div class="modal-card game-card">
       <div class="modal-head">
-        <h3>&#x1F3AE; MINIJUEGOS</h3>
+        <h3>&#x1F3AE; MINIJUEGO</h3>
         <button id="close-games" class="close-btn" aria-label="Cerrar">X</button>
       </div>
       <div id="game-menu">
-        <button id="pick-catch" class="game-pick"><b>&#x1F34E; Atrapa frutas</b><span>Mueve a tu mascota y atrapa frutas. ¡Esquiva las piedras! (30 s)</span></button>
-        <button id="pick-memory" class="game-pick"><b>&#x1F43E; Memoria de huellas</b><span>Repite la secuencia de colores. Cada nivel es más largo.</span></button>
+        <div id="game-title" class="game-title"></div>
+        <p id="game-desc" class="game-desc"></p>
+        <p id="game-trial" class="game-trial"></p>
         <p id="game-best" class="hint"></p>
-        <p class="hint">Cada partida gasta 8% de saciedad y da XP y monedas.</p>
+        <button id="game-play" class="game-play">&#x25B6; JUGAR</button>
+        <p class="hint">Cada partida gasta 8% de saciedad y da monedas y XP.</p>
       </div>
-      <div id="game-catch" hidden>
-        <div class="game-hud"><span>&#x1F34E; <b id="g-score">0</b></span><span>&#x23F1; <b id="g-time">30</b></span></div>
-        <canvas id="game-canvas" width="96" height="96"></canvas>
-        <p class="hint">Desliza el dedo sobre el juego (o usa las flechas &larr; &rarr;)</p>
+      <div id="game-hud" class="game-hud" hidden><span id="gh-l"></span><span id="gh-r"></span></div>
+      <div id="game-canvasbox" hidden>
+        <canvas id="game-canvas" width="128" height="96"></canvas>
       </div>
       <div id="game-memory" hidden>
-        <div class="game-hud"><span>Nivel <b id="m-level">0</b></span><span id="m-status"></span></div>
         <div class="pad-grid">
           <button id="pad-0" class="pad" aria-label="Rojo"></button>
           <button id="pad-1" class="pad" aria-label="Azul"></button>
@@ -174,20 +178,25 @@
           <button id="pad-3" class="pad" aria-label="Amarillo"></button>
         </div>
       </div>
+      <div id="game-pairs" hidden>
+        <div id="pairs-grid" class="pairs-grid"></div>
+      </div>
       <div id="game-result" hidden>
         <p id="game-result-text" class="game-result-text"></p>
         <div class="name-row">
           <button id="game-again" class="send-btn">Otra vez</button>
-          <button id="game-menu-btn" class="send-btn">Menú</button>
+          <button id="game-menu-btn" class="send-btn">Volver</button>
         </div>
       </div>
     </div>
   </div>
 
-  <script charset="utf-8" src="src/js/data.js?v=7.0"></script>
-  <script charset="utf-8" src="src/js/sprites.js?v=7.0"></script>
-  <script charset="utf-8" src="src/js/rooms.js?v=7.0"></script>
-  <script charset="utf-8" src="src/js/app.js?v=7.0"></script>
-  <script charset="utf-8" src="src/js/extras.js?v=7.0"></script>
+  <script charset="utf-8" src="src/js/data.js?v=8.0"></script>
+  <script charset="utf-8" src="src/js/sprites.js?v=8.0"></script>
+  <script charset="utf-8" src="src/js/rooms.js?v=8.0"></script>
+  <script charset="utf-8" src="src/js/accessories.js?v=8.0"></script>
+  <script charset="utf-8" src="src/js/games.js?v=8.0"></script>
+  <script charset="utf-8" src="src/js/app.js?v=8.0"></script>
+  <script charset="utf-8" src="src/js/extras.js?v=8.0"></script>
 </body>
 </html>

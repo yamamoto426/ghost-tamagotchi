@@ -147,7 +147,6 @@
 
   function paintWall(g, r) {
     px(g, 0, 0, W, WALL_Y, r.wall);
-    px(g, 0, 0, W, 5, r.wall2);
     const s = r.wallStyle;
     if (s === 'stone') {
       for (let y = 5, row = 0; y < WALL_Y - 4; y += 8, row++) {
@@ -266,6 +265,9 @@
       ell(g, x + 1, base - h - 1, 12, 4, hb.tc); ell(g, x + 1, base - h - 3, 8, 2, hb.tc2);
     }
   }
+  MC.HAB_BG = {};
+  Object.keys(HAB).forEach((k) => { MC.HAB_BG[k] = { sky: ROOMS[k].view.sky, ground: HAB[k].ground }; });
+
   MC.buildHabitat = function (roomKey) {
     const r = ROOMS[roomKey] || ROOMS.selva;
     const hb = HAB[roomKey] || HAB.selva;

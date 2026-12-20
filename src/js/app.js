@@ -15,26 +15,29 @@
     spark: ['..x..', '..x..', 'xxxxx', '..x..', '..x..'],
     apple: ['...g..', '.rrrr.', 'rrwrrr', 'rrrrrr', '.rrrr.', '..rr..'],
     bang:  ['.xxx.', '.xxx.', '..x..', '.....', '..x..'],
-    cake:  ['...y...', '..ccc..', '.ccccc.', 'rrrrrrr', 'ccccccc', '.ccccc.']
+    cake:  ['...y...', '..ccc..', '.ccccc.', 'rrrrrrr', 'ccccccc', '.ccccc.'],
+    note:  ['..xxx', '..x..', '..x..', 'xxx..', 'xxx..'],
+    zzz:   ['xxxx.', '..x..', '.x...', 'xxxx.']
   };
 
   /* ---------- ESTADO (cada monster tiene su propio progreso) ---------- */
   function defaultState() {
     return {
       species: 'leopardo', coins: 150, hp: 100, hunger: 85, mood: 'normal', sound: true, monsters: {},
-      inv: { mango: 0, feast: 0 }, decor: {}, daily: null, best: { catch: 0, memory: 0 }
+      inv: { mango: 0, feast: 0 }, decor: {}, daily: null, best: {}, acc: {}, accDone: {}, fs: true
     };
   }
   function cleanMonster(m) {
-    const o = { stage: 1, xp: 0, qp: 0, name: '', freed: false };
+    const o = { stage: 1, xp: 0, t: false, bt: 0, name: '', freed: false };
     if (m && typeof m === 'object') {
       o.stage = Math.max(1, Math.min(MC.MAX_STAGE, parseInt(m.stage, 10) || 1));
       o.xp = Math.max(0, Number(m.xp) || 0);
-      o.qp = Math.max(0, parseInt(m.qp, 10) || 0);
+      o.t = !!m.t;
+      o.bt = Math.max(0, parseInt(m.bt, 10) || 0);
       o.name = typeof m.name === 'string' ? m.name.slice(0, MAX_NAME) : '';
     }
     if (o.stage < MC.MAX_STAGE) o.xp = Math.min(o.xp, MC.NEED[o.stage - 1]);
-    else { o.xp = 0; o.qp = 0; o.freed = !!(m && m.freed); }
+    else { o.xp = 0; o.t = false; o.bt = 0; o.freed = !!(m && m.freed); }
     return o;
   }
   function loadState() {
@@ -47,7 +50,7 @@
         if (!old.monsters && old.stage) {
           // Migracion desde v4/v5: el progreso global pasa a la especie activa
           s.monsters = {};
-          s.monsters[old.species || 'leopardo'] = { stage: Math.min(old.stage, 4), xp: 0, qp: 0, name: '' };
+          s.monsters[old.species || 'leopardo'] = { stage: Math.min(old.stage, 4), xp: 0, name: '' };
         }
       }
     } catch (e) {}
@@ -62,7 +65,18 @@
     s.decor = {};
     Object.keys(MC.DECOR).forEach((k) => { if (dc[k]) s.decor[k] = true; });
     const bs = s.best && typeof s.best === 'object' ? s.best : {};
-    s.best = { catch: Math.max(0, parseInt(bs.catch, 10) || 0), memory: Math.max(0, parseInt(bs.memory, 10) || 0) };
+    s.best = {};
+    Object.keys(SPECIES).forEach((k) => { s.best[k] = Math.max(0, parseInt(bs[k], 10) || 0); });
+    const ac = s.acc && typeof s.acc === 'object' ? s.acc : {};
+    s.acc = {};
+    const ad = s.accDone && typeof s.accDone === 'object' ? s.accDone : {};
+    s.accDone = {};
+    Object.keys(SPECIES).forEach((k) => {
+      s.acc[k] = {};
+      SPECIES[k].acc.forEach((a) => { if (ac[k] && ac[k][a.id]) s.acc[k][a.id] = true; });
+      if (ad[k]) s.accDone[k] = true;
+    });
+    if (typeof s.fs !== 'boolean') s.fs = true;
     if (!s.daily || typeof s.daily !== 'object' || !Array.isArray(s.daily.m)) s.daily = null;
     return s;
   }
@@ -88,10 +102,9 @@
   const M = () => mon();
   const petName = (key) => { const k = key || state.species; return mon(k).name || SPECIES[k].label; };
   const needFor = (m) => MC.NEED[Math.min(m.stage, 4) - 1];
-  const curQuest = (m, sp) => (m.stage < MC.MAX_STAGE ? sp.evo.quests[m.stage - 1] : null);
-  const questDone = (m, sp) => { const q = curQuest(m, sp); return !q || m.qp >= q[1]; };
-  function questText(q) {
-    return MC.ACT_TEXT[q[0]] + ' ' + q[1] + (q[1] === 1 ? ' vez' : ' veces');
+  const trialTarget = (m, sp) => (m.stage < MC.MAX_STAGE ? sp.evo.game.targets[m.stage - 1] : 0);
+  function trialText(m, sp) {
+    return 'supera ' + trialTarget(m, sp) + ' puntos en ' + sp.evo.game.name;
   }
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -151,6 +164,7 @@
     eatT: 0, blinkT: 0, nextBlink: 2.5, nextWander: 4, box: { x: 0, y: 0, w: 32, h: 32 }
   };
   let food = null;
+  let accFx = null;          // animacion de accesorio en curso
   let evo = null;            // evolucion en curso
   const particles = [];
   const zoneCooldown = {};
@@ -179,7 +193,7 @@
   }
 
   function goTo(x, cb) {
-    if (pet.mode === 'eat' || evo) return;
+    if (pet.mode === 'eat' || pet.mode === 'acc' || evo) return;
     pet.target = clampX(x);
     pet.cb = cb || null;
     pet.mode = 'walk';
@@ -197,6 +211,7 @@
 
   function dropFood(type) {
     if (food) { logMsg('Ya hay comida servida. Espera a que termine.'); return false; }
+    if (pet.mode === 'acc') { logMsg('Espera a que termine de jugar.'); return false; }
     food = { x: clampX(36 + Math.random() * 56), y: 50, ty: FLOOR_Y - 8, type: type || 'apple' };
     goTo(food.x, startEating);
     return true;
@@ -236,17 +251,12 @@
       const need = needFor(m);
       const before = m.xp / need;
       m.xp = Math.min(need, m.xp + gain);
-      const q = curQuest(m, sp);
-      let justDone = false;
-      if (q && q[0] === name && m.qp < q[1]) { m.qp++; justDone = m.qp >= q[1]; }
       const full = m.xp >= need;
       const after = m.xp / need;
-      if (full && questDone(m, sp)) {
+      if (full && m.t) {
         startEvolution();
-      } else if (justDone) {
-        say(full ? '¡Reto cumplido!' : '¡Reto cumplido! Ahora solo me falta reunir más energía.');
       } else if (full && before < 1) {
-        say('¡Tengo toda la energía! Pero me falta mi reto: ' + questText(q) + '.');
+        say('¡Tengo toda la energía! Pero debo superar mi prueba: ' + trialText(m, sp) + '.');
       } else {
         const marks = [0.25, 0.5, 0.75];
         for (let i = marks.length - 1; i >= 0; i--) {
@@ -270,7 +280,8 @@
     const m = M(), sp = SP();
     m.stage = Math.min(MC.MAX_STAGE, m.stage + 1);
     m.xp = 0;
-    m.qp = 0;
+    m.t = false;
+    m.bt = 0;
     playTone('evo');
     burst('spark', petMid(), petTop() + 10, 10);
     const nm = sp.evo.names[m.stage - 1];
@@ -279,7 +290,7 @@
       logMsg('FORMA GOLDEN alcanzada: ' + nm + '!');
       maybeRelease(7);
     } else {
-      say('¡Ahora soy ' + nm + '! Mi próximo reto: ' + questText(curQuest(m, sp)) + '.', 7500);
+      say('¡Ahora soy ' + nm + '! Mi próxima prueba: ' + trialText(m, sp) + '.', 7500);
       logMsg('EVOLUCION! ' + petName() + ' es ahora ' + nm + '.');
     }
     saveState();
@@ -356,6 +367,8 @@
         pet.dir = dx > 0 ? 1 : -1;
         pet.x += pet.dir * speed * dt;
       }
+    } else if (pet.mode === 'acc') {
+      accUpdate(dt);
     } else if (pet.mode === 'eat') {
       pet.eatT -= dt;
       if (Math.random() < dt * 8) burst('crumb', petMid(), pet.box.y + pet.box.h - 6, 1, '#d93b3b');
@@ -418,6 +431,17 @@
     if (release && release.phase === 'done') alpha = 0;
 
     if (evo) offY = -(Math.floor(secs * 10) % 2);
+    else if (pet.mode === 'acc' && accFx) {
+      const p = accFx.t, ar = accFx.a.arch;
+      if (ar === 'ball') offY = -Math.round(Math.abs(Math.sin(p * 7)) * 6);
+      else if (ar === 'post') offX = (Math.floor(p * 20) % 2) ? -2 : 2;
+      else if (ar === 'bowl') offY = (Math.floor(p * 6) % 2) ? 1 : 0;
+      else if (ar === 'toy') offY = -(Math.floor(p * 10) % 2) * 2;
+      else if (ar === 'drum') offY = -Math.round(Math.abs(Math.sin(p * 9)) * 5);
+      else if (ar === 'pillow') offY = 2;
+      else if (ar === 'swing') { offX = Math.round(Math.sin(p * 5) * 6); offY = -22 - Math.round(Math.abs(Math.cos(p * 5)) * 2); }
+      else if (ar === 'perch') offY = -29;
+    }
     else if (pet.mode === 'eat') offY = -(Math.floor(secs * 10) % 2);
     else if (pet.mode === 'walk') offY = -(Math.floor(secs * 8) % 2) * 2;
     else if (free) offY = -(Math.floor(secs * 2) % 2);
@@ -444,7 +468,7 @@
     // parpadeo blanco mientras evoluciona
     const white = !!evo && evo.t < 1.8 && (Math.floor(evo.t * 8) % 2 === 1);
     const stageShown = m.stage;
-    const spr = MC.getSprite(state.species, stageShown, mood, pet.blinkT > 0 && !evo, white);
+    const spr = MC.getSprite(state.species, stageShown, mood, (pet.blinkT > 0 && !evo) || (pet.mode === 'acc' && accFx && accFx.a.arch === 'pillow'), white);
     ctx.save();
     ctx.globalAlpha = alpha;
     if (pet.dir < 0) {
@@ -553,6 +577,7 @@
       drawDust(tick);
       if (state.decor.lights) drawLights(tick);
       drawDoor();
+      drawAccessories(now);
     }
     drawFood();
     drawPet(now);
@@ -605,12 +630,14 @@
     $('num-hunger').textContent = fd + '%';
     $('num-xp').textContent = maxed ? 'MAX' : xpPct + '%';
 
-    // reto de evolucion
-    const q = curQuest(m, sp);
-    if (q) {
-      $('ui-quest-text').textContent = 'Reto: ' + cap(questText(q));
-      $('ui-quest-count').textContent = Math.min(m.qp, q[1]) + '/' + q[1];
-      $('bar-quest').style.width = Math.round((Math.min(m.qp, q[1]) / q[1]) * 100) + '%';
+    // prueba de evolucion (minijuego propio del animal)
+    const tg = trialTarget(m, sp);
+    $('btn-trial').hidden = !tg || !!m.freed;
+    if (tg) {
+      $('ui-quest-text').textContent = 'Prueba: ' + sp.evo.game.name;
+      $('ui-quest-count').textContent = Math.min(m.t ? tg : m.bt, tg) + '/' + tg;
+      $('bar-quest').style.width = Math.round((Math.min(m.t ? tg : m.bt, tg) / tg) * 100) + '%';
+      $('bar-quest').style.background = m.t ? '#86b86f' : '#c98af0';
     } else {
       $('ui-quest-text').textContent = 'Forma GOLDEN: evolución completa';
       $('ui-quest-count').textContent = '\u2605';
@@ -624,9 +651,89 @@
       $('ui-quest-text').textContent = 'Vive libre en su hábitat';
     }
     if (MC.dailyBadge) MC.dailyBadge();
+    applyBackground();
   }
 
   function logMsg(text) { $('ui-log').textContent = '> ' + text; }
+
+
+
+  /* ---------- PRUEBA DE EVOLUCION (minijuego propio) ---------- */
+  function submitScore(score) {
+    const m = M(), sp = SP();
+    state.best[state.species] = Math.max(state.best[state.species] || 0, score);
+    if (m.stage >= MC.MAX_STAGE || m.freed) { saveState(); render(); return { target: 0, passed: false, newly: false }; }
+    m.bt = Math.max(m.bt || 0, score);
+    const target = trialTarget(m, sp);
+    let newly = false;
+    if (!m.t && score >= target) {
+      m.t = true;
+      newly = true;
+      const full = m.xp >= needFor(m);
+      say(full ? '¡Superé la prueba!' : '¡Superé la prueba! Ahora solo me falta reunir más energía.', 5000);
+      logMsg('Prueba superada: ' + score + ' puntos (meta ' + target + ').');
+      if (full) startEvolution();
+    }
+    saveState();
+    render();
+    return { target, passed: m.t, newly };
+  }
+
+  /* ---------- ACCESORIOS COLECCIONABLES ---------- */
+  const owned = (key) => SPECIES[key || state.species].acc.filter((a) => state.acc[key || state.species][a.id]);
+  function useAccessory(a) {
+    if (busy() || isFree() || pet.mode === 'acc') return;
+    if (food || pet.mode === 'eat') { logMsg('Esta ocupado comiendo.'); return; }
+    const x = MC.ACC_SLOT_X[a.slot];
+    goTo(x, () => {
+      accFx = { a, t: 0, dur: MC.ACC_FX[a.arch].dur, n: 0 };
+      pet.mode = 'acc';
+      pet.dir = 1;
+      say(MC.ACC_FX[a.arch].say, 2800);
+    });
+  }
+  function accUpdate(dt) {
+    accFx.t += dt;
+    accFx.n += dt;
+    const ar = accFx.a.arch, px0 = petMid();
+    if (accFx.n >= 0.18) {
+      accFx.n = 0;
+      if (ar === 'post') burst('crumb', px0 + 6, pet.box.y + pet.box.h - 10, 2, '#a8743c');
+      else if (ar === 'bowl') burst('crumb', px0, pet.box.y + pet.box.h - 8, 2, '#7cc4f0');
+      else if (ar === 'drum' || ar === 'perch') burst('note', px0 + 8, pet.box.y + 4, 1, '#f6c344');
+      else if (ar === 'pillow') burst('zzz', px0 + 10, pet.box.y + 2, 1, '#8fc0e8');
+      else if (ar === 'toy') burst('heart', px0, pet.box.y, 1);
+      else burst('spark', px0, pet.box.y + 6, 1);
+    }
+    if (accFx.t >= accFx.dur) {
+      const a = accFx.a;
+      accFx = null;
+      pet.mode = 'idle';
+      state.coins += 2;
+      setTemporaryMood('happy', 1500);
+      logMsg(petName() + ' disfruta: ' + a.name + ' (+2 monedas).');
+      act('acc');
+    }
+  }
+  function drawAccessories(now) {
+    owned().forEach((a) => {
+      const active = accFx && accFx.a.id === a.id ? accFx.t : null;
+      MC.drawAcc(ctx, a, active, now);
+    });
+  }
+  function buyAccessory(key, id) {
+    const a = SPECIES[key].acc.find((x) => x.id === id);
+    if (!a || state.acc[key][id]) return { ok: false, why: 'tiene' };
+    if (state.coins < a.price) return { ok: false, why: 'monedas', falta: a.price - state.coins };
+    state.coins -= a.price;
+    state.acc[key][id] = true;
+    const done = SPECIES[key].acc.every((x) => state.acc[key][x.id]);
+    let bonus = 0;
+    if (done && !state.accDone[key]) { state.accDone[key] = true; bonus = 100; state.coins += bonus; }
+    saveState();
+    render();
+    return { ok: true, a, bonus, done };
+  }
 
   /* ---------- ACCIONES ---------- */
   function freeGuard() {
@@ -744,6 +851,12 @@
     if (x >= b.x - 2 && x <= b.x + b.w + 2 && y >= b.y - 2 && y <= b.y + b.h + 2) { petTap(); return; }
     if (busy() || isFree()) return;
     if (food || pet.mode === 'eat') { logMsg('Esta ocupado comiendo.'); return; }
+    if (pet.mode === 'acc') return;
+    const myAcc = owned();
+    for (let i = 0; i < myAcc.length; i++) {
+      const h = MC.accHit(myAcc[i]);
+      if (x >= h.x1 && x <= h.x2 && y >= h.y1 && y <= h.y2) { useAccessory(myAcc[i]); return; }
+    }
     for (let i = 0; i < ZONES.length; i++) {
       const z = ZONES[i];
       if (x >= z.x1 && x <= z.x2 && y >= z.y1 && y <= z.y2) {
@@ -769,7 +882,8 @@
     f.textContent = info.evo.names[mm.stage - 1];
     const b = document.createElement('span');
     b.className = 'dex-biome';
-    b.textContent = mm.freed ? 'LIBRE en ' + info.roomLabel : 'Fase ' + mm.stage + '/' + MC.MAX_STAGE + ' ' + BULLET + ' ' + info.roomLabel;
+    const nAcc = info.acc.filter((a) => state.acc[key][a.id]).length;
+    b.textContent = (mm.freed ? 'LIBRE en ' + info.roomLabel : 'Fase ' + mm.stage + '/' + MC.MAX_STAGE + ' ' + BULLET + ' ' + info.roomLabel) + '  \uD83C\uDF80' + nAcc + '/' + info.acc.length;
     btn.appendChild(img);
     btn.appendChild(n);
     btn.appendChild(f);
@@ -778,6 +892,7 @@
       state.species = key;
       state.mood = computeBaseMood();
       food = null;
+      accFx = null;
       pet.mode = 'idle';
       pet.cb = null;
       saveState();
@@ -786,9 +901,9 @@
       logMsg('Ahora cuidas a ' + petName(key) + '.');
       $('modal-dex').classList.remove('open');
       const mm2 = M();
-      const q = curQuest(mm2, info);
       if (mm2.freed) say('¡Hola! Vivo libre en ' + info.roomLabel + '.', 5200);
-      else say(q ? '¡Hola! Mi reto es: ' + questText(q) + '.' : '¡Hola! Ya alcancé mi forma dorada.', 5200);
+      else if (mm2.stage < MC.MAX_STAGE) say('¡Hola! Mi prueba: ' + trialText(mm2, info) + '.', 5200);
+      else say('¡Hola! Ya alcancé mi forma dorada.', 5200);
       maybeRelease(3);
     };
     return btn;
@@ -827,6 +942,61 @@
   $('name-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') saveName(); });
   $('close-name').onclick = () => $('modal-name').classList.remove('open');
 
+
+  /* ---------- PANTALLA COMPLETA Y DISENO ---------- */
+  const rootEl = document.documentElement;
+  function inFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function goFullscreen() {
+    try {
+      const el = document.documentElement;
+      const fn = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (fn) { const r = fn.call(el); if (r && r.catch) r.catch(() => {}); }
+    } catch (e) {}
+  }
+  function leaveFullscreen() {
+    try {
+      const fn = document.exitFullscreen || document.webkitExitFullscreen;
+      if (fn) { const r = fn.call(document); if (r && r.catch) r.catch(() => {}); }
+    } catch (e) {}
+  }
+  function updateFsButton() { const b = $('btn-fs'); if (b) b.textContent = inFullscreen() ? '\u2715' : '\u26F6'; }
+  function applyBackground() {
+    const sp = SP();
+    const r = MC.ROOMS[sp.room];
+    const free = isFree();
+    const hab = MC.HAB_BG && MC.HAB_BG[sp.room];
+    rootEl.style.setProperty('--wall', free && hab ? hab.sky : r.wall);
+    rootEl.style.setProperty('--floor', free && hab ? hab.ground : r.floor);
+  }
+  function layout() {
+    const area = $('scene-area');
+    if (!area) return;
+    const dpr = window.devicePixelRatio || 1;
+    const rect = area.getBoundingClientRect();
+    const raw = Math.min(rect.width / W, rect.height / H);
+    const sc = Math.max(1, Math.floor(raw * dpr * 4) / (dpr * 4));
+    const cw = Math.round(W * sc), ch = Math.round(H * sc);
+    const scr = $('screen');
+    scr.style.width = cw + 'px';
+    scr.style.height = ch + 'px';
+    const r2 = scr.getBoundingClientRect();
+    rootEl.style.setProperty('--wally', Math.round(r2.top + 72 * sc) + 'px');
+    rootEl.style.setProperty('--canvas-bottom', Math.round(r2.bottom) + 'px');
+    applyBackground();
+  }
+  window.addEventListener('resize', layout);
+  window.addEventListener('orientationchange', () => setTimeout(layout, 120));
+  document.addEventListener('fullscreenchange', () => { updateFsButton(); setTimeout(layout, 120); });
+  document.addEventListener('webkitfullscreenchange', () => { updateFsButton(); setTimeout(layout, 120); });
+  document.addEventListener('pointerdown', () => { if (state.fs && !inFullscreen()) goFullscreen(); }, true);
+  $('btn-fs').onclick = (e) => {
+    if (e) e.stopPropagation();
+    if (inFullscreen()) { state.fs = false; leaveFullscreen(); }
+    else { state.fs = true; goFullscreen(); }
+    saveState();
+    setTimeout(updateFsButton, 200);
+  };
+
   /* ---------- DESGASTE NATURAL ---------- */
   setInterval(() => {
     state.hunger = Math.max(0, state.hunger - 2);
@@ -864,20 +1034,23 @@
   }
   MC.api = {
     getState: () => state, save: saveState, render, say, logMsg, act, tone: playTone, beep,
-    mon, M, SP, petName, isFree, busy, giveFood,
+    mon, M, SP, petName, isFree, busy, giveFood, submitScore, buyAccessory, layout,
+    trial: () => { const m = M(), sp = SP(); return { target: trialTarget(m, sp), best: m.bt, passed: m.t, game: sp.evo.game, key: state.species, free: !!m.freed, stage: m.stage }; },
     spriteCanvas: () => MC.getSprite(state.species, M().stage, 'normal', false, false),
     addCoins: (n) => { state.coins += n; saveState(); render(); },
     openOnly: (id) => { document.querySelectorAll('.modal-overlay').forEach((el) => el.classList.remove('open')); $(id).classList.add('open'); }
   };
 
   render();
+  layout();
+  setTimeout(layout, 150);
+  updateFsButton();
   maybeRelease(4);
   if (MC.extrasInit) MC.extrasInit();
   // Saludo inicial con el reto actual
   setTimeout(() => {
     const m = M(), sp = SP();
-    const q = curQuest(m, sp);
-    say(q ? '¡Hola! Mi reto para evolucionar: ' + questText(q) + '.' : '¡Hola! Ya soy ' + sp.evo.names[m.stage - 1] + '.', 6000);
+    say(m.stage < MC.MAX_STAGE && !m.freed ? '¡Hola! Para evolucionar debo: ' + trialText(m, sp) + '.' : '¡Hola! Ya soy ' + sp.evo.names[m.stage - 1] + '.', 6000);
   }, 600);
   requestAnimationFrame(frame);
 })();
