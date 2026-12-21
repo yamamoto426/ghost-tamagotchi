@@ -163,7 +163,7 @@ Abre `http://localhost:8080` en el navegador (en Termux funciona igual).
 
 ## 💾 Datos guardados
 
-La partida se guarda en el navegador (`localStorage`, clave `monster_co_v4_state`). Cada animal guarda su propia fase, energía, prueba y nombre. Borrar los datos del sitio reinicia todo. El enlace **Reiniciar** solo reinicia al animal que estás cuidando.
+La partida se guarda en el navegador (`localStorage`, clave `monster_co_v8_state`; la primera vez importa, sin modificarla, la partida de la clave anterior `monster_co_v4_state`). Cada animal guarda su propia fase, energía, prueba y nombre. Borrar los datos del sitio reinicia todo. El enlace **Reiniciar** solo reinicia al animal que estás cuidando.
 
 ## 🤝 Cómo colaborar
 

@@ -5,7 +5,10 @@
   const MC = window.MC;
   const SPECIES = MC.SPECIES;
   const W = MC.W, H = MC.H, FLOOR_Y = MC.FLOOR_Y;
-  const STATE_KEY = 'monster_co_v4_state';
+  // La v8 guarda en su propia clave para no tocar la partida de la version publicada.
+  // Si aun no hay partida v8, se lee (solo lectura) la clave anterior y se migra.
+  const STATE_KEY = 'monster_co_v8_state';
+  const OLD_STATE_KEY = 'monster_co_v4_state';
   const BULLET = '\u2022';
   const MAX_NAME = 12;
 
@@ -43,7 +46,7 @@
   function loadState() {
     let s = defaultState();
     try {
-      const raw = localStorage.getItem(STATE_KEY);
+      const raw = localStorage.getItem(STATE_KEY) || localStorage.getItem(OLD_STATE_KEY);
       if (raw) {
         const old = JSON.parse(raw);
         s = Object.assign(s, old);
