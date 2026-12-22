@@ -183,16 +183,27 @@
   const busy = () => !!evo || !!release;
   const isFree = () => !!M().freed;
 
-  function say(text, ms) {
+  let speech = null;         // lo que dice la mascota ahora
+  let lastLog = '';          // ultimo aviso del sistema
+  function renderMsg() {
     const el = $('ui-say');
     el.textContent = '';
-    const b = document.createElement('b');
-    b.textContent = petName() + ': ';
-    el.appendChild(b);
-    el.appendChild(document.createTextNode(text));
-    el.classList.add('show');
+    if (speech) {
+      el.className = 'say-strip speech';
+      const b = document.createElement('b');
+      b.textContent = speech.name + ': ';
+      el.appendChild(b);
+      el.appendChild(document.createTextNode(speech.text));
+    } else {
+      el.className = 'say-strip log';
+      el.textContent = lastLog ? '> ' + lastLog : '';
+    }
+  }
+  function say(text, ms) {
+    speech = { name: petName(), text };
+    renderMsg();
     if (sayTimer) clearTimeout(sayTimer);
-    sayTimer = setTimeout(() => el.classList.remove('show'), ms || 5200);
+    sayTimer = setTimeout(() => { speech = null; renderMsg(); }, ms || 5200);
   }
 
   function goTo(x, cb) {
@@ -516,8 +527,9 @@
   }
   function drawLights(tick) {
     const cols = ['#e0505a', '#f6c344', '#6aa7c9', '#86b86f'];
-    for (let x = 0; x < W; x++) px(ctx, x, 3 + Math.round(Math.sin(x / 14) * 2), 1, 1, '#3a2e24');
+    for (let x = 0; x < W; x++) { if (x > 94 && x < 118) continue; px(ctx, x, 3 + Math.round(Math.sin(x / 14) * 2), 1, 1, '#3a2e24'); }
     for (let x = 3; x < W; x += 8) {
+      if (x > 94 && x < 118) continue;
       const y = 4 + Math.round(Math.sin(x / 14) * 2);
       const on = ((tick + (x >> 3)) % 4) !== 0;
       px(ctx, x, y, 2, 2, on ? cols[(x >> 3) % 4] : '#5a4a3a');
@@ -657,7 +669,7 @@
     applyBackground();
   }
 
-  function logMsg(text) { $('ui-log').textContent = '> ' + text; }
+  function logMsg(text) { lastLog = text; if (!speech) renderMsg(); }
 
 
 
@@ -833,7 +845,7 @@
   }
 
   const ZONES = [
-    { name: 'plant',  x1: 98,  y1: 0,  x2: 114, y2: 18, run: () => goTo(98, () => {
+    { name: 'plant',  x1: 94,  y1: 0,  x2: 119, y2: 22, run: () => goTo(98, () => {
         playTone('heal'); state.coins += 3; burst('plus', 104, 30, 3, '#7bd88f');
         logMsg('Riega la planta del librero (+3 monedas).'); act('plant'); }) },
     { name: 'shelf',  x1: 92,  y1: 18, x2: 128, y2: 72, run: () => goTo(88, () => {

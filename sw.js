@@ -1,5 +1,5 @@
-const CACHE_NAME = 'monster-co-v8-2';
-const ASSETS = ['./', './index.html', './src/css/style.css?v=8.2', './src/js/data.js?v=8.2', './src/js/sprites.js?v=8.2', './src/js/rooms.js?v=8.2', './src/js/accessories.js?v=8.2', './src/js/games.js?v=8.2', './src/js/app.js?v=8.2', './src/js/extras.js?v=8.2', './manifest.json'];
+const CACHE_NAME = 'monster-co-v8-3';
+const ASSETS = ['./', './index.html', './src/css/style.css?v=8.3', './src/js/data.js?v=8.3', './src/js/sprites.js?v=8.3', './src/js/rooms.js?v=8.3', './src/js/accessories.js?v=8.3', './src/js/games.js?v=8.3', './src/js/app.js?v=8.3', './src/js/extras.js?v=8.3', './manifest.json'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();

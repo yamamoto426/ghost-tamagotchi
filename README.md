@@ -178,6 +178,7 @@ El trabajo se organiza con **ramas e issues**:
 
 | Versión | Novedades |
 |---|---|
+| v8.3 | Mensajes de la mascota en una franja bajo la pantalla, planta sin tapar, ajustes de tamaño |
 | v8.1 | Marco de consola de juego, diseño adaptable, sin pantalla completa |
 | v8.0 | Minijuego propio por animal, accesorios coleccionables, botones y barras grandes |
 | v7.0 | Tienda, misiones diarias, minijuegos y liberación en la forma Golden |
