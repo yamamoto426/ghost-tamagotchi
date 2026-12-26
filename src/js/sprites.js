@@ -166,6 +166,9 @@
 
   const BIG = {};
 
+  // El Guardian Dorado: igual que el jaguar pero dorado, con alas y gema en la frente
+  // (se define despues de BIG.leopardo)
+
   BIG.leopardo = {
     pal: { b: '#e8a838', d: '#c27a22', l: '#fbe4b0', k: '#4a2a12', n: '#c05a50' },
     draw(mood, blink) {
@@ -381,6 +384,18 @@
     }
   };
 
+  BIG.dorado = {
+    pal: { b: '#f6c344', d: '#c9951a', l: '#fff3a0', k: '#8a5a0a', n: '#d4584a', a: '#ffe27a', e: '#2fa86f' },
+    draw(mood, blink) {
+      const g = BIG.leopardo.draw(mood, blink);
+      P(g, [[7, 18], [1, 9], [2, 20], [6, 25]], 'a', [null]);
+      P(g, [[25, 18], [31, 9], [30, 20], [26, 25]], 'a', [null]);
+      L(g, 4, 12, 4, 20, 1, 'd', ['a']); L(g, 28, 12, 28, 20, 1, 'd', ['a']);
+      dots(g, [[15, 5], [16, 5], [15, 6], [16, 6]], 'e');
+      return g;
+    }
+  };
+
   function finishGrid(g) {
     const out = g.map((r) => r.slice());
     for (let y = 0; y < N; y++) {
@@ -404,6 +419,12 @@
   /* =====================================================
      API publica
      ===================================================== */
+  const EGG = [
+    '................', '......oooo......', '.....obbbbo.....', '....obbbbbbo....',
+    '...obbbllbbbo...', '...obbllllbbo...', '..obbbbllbbbbo..', '..obbsbbbbbsbo..',
+    '..obbkbbbbkbbo..', '..obbbsbbbsbbo..', '..obbbbbbbbbbo..', '...obbbbbbbbo...',
+    '...obbbbbbbbo...', '....oobbbboo....', '.....oooooo.....', '................'
+  ];
   const cache = new Map();
 
   // size: 16 (fases 1-4) o 32 (fase 5)
@@ -416,7 +437,11 @@
     if (cache.has(ck)) return cache.get(ck);
 
     let grid, pal, size;
-    if (group >= 5 && BIG[key]) {
+    if (key === 'dorado' && group === 1) {
+      size = 16;
+      grid = EGG.map((r) => r.split(''));
+      pal = chibiPalette(sp);
+    } else if (group >= 5 && BIG[key]) {
       size = 32;
       grid = finishGrid(BIG[key].draw(mood, blink));
       pal = Object.assign({}, BASEPAL, BIG[key].pal);

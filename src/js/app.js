@@ -19,6 +19,7 @@
     apple: ['...g..', '.rrrr.', 'rrwrrr', 'rrrrrr', '.rrrr.', '..rr..'],
     bang:  ['.xxx.', '.xxx.', '..x..', '.....', '..x..'],
     cake:  ['...y...', '..ccc..', '.ccccc.', 'rrrrrrr', 'ccccccc', '.ccccc.'],
+    crown: ['x.x.x', 'xxxxx', 'xyxxx'],
     note:  ['..xxx', '..x..', '..x..', 'xxx..', 'xxx..'],
     zzz:   ['xxxx.', '..x..', '.x...', 'xxxx.']
   };
@@ -27,7 +28,8 @@
   function defaultState() {
     return {
       species: 'leopardo', coins: 150, hp: 100, hunger: 85, mood: 'normal', sound: true, monsters: {},
-      inv: { mango: 0, feast: 0 }, decor: {}, daily: null, best: {}, acc: {}, accDone: {}
+      inv: { mango: 0, feast: 0 }, decor: {}, daily: null, best: {}, acc: {}, accDone: {},
+      title: false, partyDone: false, master: false, gift: { last: 0 }
     };
   }
   function cleanMonster(m) {
@@ -66,7 +68,11 @@
     s.inv = { mango: Math.max(0, parseInt(inv.mango, 10) || 0), feast: Math.max(0, parseInt(inv.feast, 10) || 0) };
     const dc = s.decor && typeof s.decor === 'object' ? s.decor : {};
     s.decor = {};
-    Object.keys(MC.DECOR).forEach((k) => { if (dc[k]) s.decor[k] = true; });
+    Object.keys(MC.DECOR).concat(Object.keys(MC.EXCLUSIVE)).forEach((k) => { if (dc[k]) s.decor[k] = true; });
+    s.title = !!s.title;
+    s.partyDone = !!s.partyDone;
+    s.master = !!s.master;
+    s.gift = { last: Math.max(0, Number(s.gift && s.gift.last) || 0) };
     const bs = s.best && typeof s.best === 'object' ? s.best : {};
     s.best = {};
     Object.keys(SPECIES).forEach((k) => { s.best[k] = Math.max(0, parseInt(bs[k], 10) || 0); });
@@ -97,6 +103,7 @@
   ctx.imageSmoothingEnabled = false;
 
   const SP = () => SPECIES[state.species];
+  const allFreed = () => MC.BASE_KEYS.every((k) => !!(state.monsters[k] && state.monsters[k].freed));
   function mon(key) {
     const k = key || state.species;
     if (!state.monsters[k]) state.monsters[k] = cleanMonster(null);
@@ -347,9 +354,16 @@
     pet.x = 64; pet.mode = 'idle'; pet.cb = null;
     playTone('evo');
     burst('spark', 64, 60, 12);
-    const all = Object.keys(SPECIES).every((k) => mon(k).freed);
+    const all = allFreed();
+    const legend = release.key === MC.LEGEND_KEY;
+    if (all && !legend && !state.partyDone) {
+      state.partyDone = true;
+      state.title = true;
+      state.coins += MC.TITLE_BONUS;
+      setTimeout(() => { if (MC.endgame) MC.endgame.party(); }, 3600);
+    }
     logMsg(petName(release.key) + ' ahora vive libre en ' + sp.roomLabel + '! (+' + MC.FREE_BONUS + ' monedas)');
-    say(all ? '¡Todos somos libres gracias a ti, entrenador!' : '¡Soy libre! Ahora vivo en ' + sp.roomLabel + '. ¡Visítame cuando quieras!', 8000);
+    say(legend ? '¡Protegeré el tesoro de Colombia para siempre!' : (all ? '¡Todos somos libres gracias a ti, entrenador!' : '¡Soy libre! Ahora vivo en ' + sp.roomLabel + '. ¡Visítame cuando quieras!'), 8000);
     saveState();
     render();
   }
@@ -470,7 +484,7 @@
     pet.box = { x: dx, y: dy, w: sw, h: sh };
     if (alpha < 0.05) return;
 
-    if (m.stage >= 3) {
+    if (m.stage >= 3 || state.decor.aura) {
       ctx.globalAlpha = (m.stage >= 5 ? 0.26 + 0.07 * Math.sin(secs * 3) : (m.stage >= 4 ? 0.2 : 0.12)) * alpha;
       ell(ctx, Math.round(pet.x), dy + Math.round(sh / 2), Math.round(sw * 0.72), Math.round(sh * 0.62), '#f5c842');
       ctx.globalAlpha = 1;
@@ -495,6 +509,8 @@
     ctx.restore();
     ctx.globalAlpha = 1;
 
+    if (state.decor.crown) drawPattern(PATTERNS.crown, Math.round(pet.x) - 2, dy - 2, { x: '#f6c344', y: '#e0505a' });
+
     // gema de rareza
     const gem = MC.RARITY_GEM[m.stage - 1] || MC.RARITY_GEM[0];
     px(ctx, dx + sw - 1, dy - 1, 3, 3, '#2a1810');
@@ -502,7 +518,7 @@
     px(ctx, dx + sw + 1, dy + 1, 1, 1, gem);
 
     // chispas orbitando en fases 4 y 5
-    if (m.stage >= 4) {
+    if (m.stage >= 4 || state.decor.aura) {
       const n = m.stage >= 5 ? 6 : 4;
       for (let i = 0; i < n; i++) {
         const a = secs * 1.6 + i * ((Math.PI * 2) / n);
@@ -629,9 +645,11 @@
     const hp = Math.max(0, Math.min(100, Math.round(state.hp)));
     const fd = Math.max(0, Math.min(100, Math.round(state.hunger)));
     const xpPct = maxed ? 100 : Math.max(0, Math.min(100, Math.round((m.xp / needFor(m)) * 100)));
-    const moodLabels = { normal: 'NORMAL', happy: 'FELIZ', sad: 'TRISTE', angry: 'ENOJADO' };
+    const moodLabels = { normal: '\uD83D\uDE10', happy: '\uD83D\uDE04', sad: '\uD83D\uDE22', angry: '\uD83D\uDE20' };
+    const moodNames = { normal: 'Normal', happy: 'Feliz', sad: 'Triste', angry: 'Enojado' };
     $('hud-hp').textContent = 'HP:' + hp + '%';
-    $('hud-mood').textContent = moodLabels[state.mood] || 'NORMAL';
+    $('hud-mood').textContent = moodLabels[state.mood] || moodLabels.normal;
+    $('hud-mood').title = moodNames[state.mood] || 'Normal';
     $('hud-fd').textContent = 'FD:' + fd + '%';
 
     const barHp = $('bar-hp');
@@ -660,12 +678,16 @@
     }
     if (m.freed) {
       $('hud-hp').textContent = 'GOLDEN';
-      $('hud-mood').textContent = 'LIBRE';
+      $('hud-mood').textContent = '\uD83D\uDD4A\uFE0F';
+      $('hud-mood').title = 'Libre';
       $('hud-fd').textContent = '\u2605';
       $('ui-biome').textContent = 'HÁBITAT ' + sp.roomLabel;
       $('ui-quest-text').textContent = 'Vive libre en su hábitat';
     }
     if (MC.dailyBadge) MC.dailyBadge();
+    $('btn-reserve').hidden = !allFreed();
+    $('ui-title-badge').hidden = !state.title;
+    if (MC.endgameRefresh) MC.endgameRefresh();
     applyBackground();
   }
 
@@ -923,12 +945,37 @@
     };
     return btn;
   }
+  function buildLockedCard() {
+    const n = MC.BASE_KEYS.filter((k) => mon(k).freed).length;
+    const btn = document.createElement('button');
+    btn.className = 'dex-item locked';
+    const egg = document.createElement('span');
+    egg.className = 'dex-egg';
+    egg.textContent = '\uD83E\uDD5A';
+    const nm = document.createElement('span');
+    nm.className = 'dex-name';
+    nm.textContent = '???';
+    const f = document.createElement('span');
+    f.className = 'dex-form';
+    f.textContent = 'Monstruo legendario';
+    const b = document.createElement('span');
+    b.className = 'dex-biome';
+    b.textContent = 'Libera a los 10 (' + n + '/10)';
+    btn.appendChild(egg); btn.appendChild(nm); btn.appendChild(f); btn.appendChild(b);
+    btn.onclick = () => logMsg('Un huevo dorado aparece cuando liberas a los 10 monsters de Colombia (' + n + '/10).');
+    return btn;
+  }
   $('btn-dex').onclick = () => {
     if (busy()) { logMsg('Espera: tu mascota esta evolucionando.'); return; }
     playTone('love');
     const grid = $('dex-grid');
     grid.textContent = '';
-    Object.keys(SPECIES).forEach((key) => grid.appendChild(buildDexItem(key, SPECIES[key])));
+    Object.keys(SPECIES).forEach((key) => {
+      if (key === MC.LEGEND_KEY && !allFreed()) grid.appendChild(buildLockedCard());
+      else grid.appendChild(buildDexItem(key, SPECIES[key]));
+    });
+    $('dex-title').hidden = !state.title;
+    $('dex-title').textContent = '\uD83C\uDFC5 ' + MC.TITLE_TEXT;
     $('modal-dex').classList.add('open');
   };
   $('close-dex').onclick = () => $('modal-dex').classList.remove('open');
@@ -986,6 +1033,8 @@
   }
   window.addEventListener('resize', layout);
   window.addEventListener('orientationchange', () => setTimeout(layout, 150));
+  // Si el titulo o la franja de mensajes cambian de alto, se recalcula el cuarto
+  if (window.ResizeObserver) { try { new ResizeObserver(() => layout()).observe($('scene-area')); } catch (e) {} }
 
   /* ---------- DESGASTE NATURAL ---------- */
   setInterval(() => {
@@ -1024,7 +1073,7 @@
   }
   MC.api = {
     getState: () => state, save: saveState, render, say, logMsg, act, tone: playTone, beep,
-    mon, M, SP, petName, isFree, busy, giveFood, submitScore, buyAccessory, layout,
+    mon, M, SP, petName, isFree, busy, giveFood, submitScore, buyAccessory, layout, allFreed,
     trial: () => { const m = M(), sp = SP(); return { target: trialTarget(m, sp), best: m.bt, passed: m.t, game: sp.evo.game, key: state.species, free: !!m.freed, stage: m.stage }; },
     spriteCanvas: () => MC.getSprite(state.species, M().stage, 'normal', false, false),
     addCoins: (n) => { state.coins += n; saveState(); render(); },

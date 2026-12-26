@@ -4,16 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#17110d" />
-  <title>Colombia Monster Tamagotchi v8.3</title>
+  <title>Colombia Monster Tamagotchi v9.0</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="src/css/style.css?v=8.3" />
+  <link rel="stylesheet" href="src/css/style.css?v=9.0" />
 </head>
 <body>
   <div id="console">
     <header class="c-top">
       <h1 class="logo"><span class="logo-a">COLOMBIA</span><span class="logo-b">MONSTER</span></h1>
       <div class="top-right">
-        <span class="led" title="Encendido"></span>
+        <span id="ui-title-badge" class="title-badge" title="Guardián de la Biodiversidad de Colombia" hidden>&#x1F3C5;</span>
         <div class="coin-pill">&#x1FA99; <span id="ui-coins">150</span></div>
         <button id="ui-sound" class="icon-btn" aria-label="Sonido">&#x1F50A;</button>
       </div>
@@ -39,6 +39,16 @@
           <canvas id="scene" width="128" height="112" aria-label="Habitacion de tu mascota"></canvas>
           <div id="ui-biome" class="biome-pill">SELVA</div>
         </div>
+        <div id="fan-back" class="fan-back" hidden></div>
+        <div id="fan" class="fan">
+          <button id="btn-daily" class="fan-item" aria-label="Misiones"><span class="mi">&#x1F4CB;</span><span class="ml">Misiones</span><span id="daily-badge" class="badge" hidden></span></button>
+          <button id="btn-games" class="fan-item" aria-label="Juego"><span class="mi">&#x1F3AE;</span><span class="ml">Juego</span></button>
+          <button id="btn-shop" class="fan-item hot" aria-label="Tienda"><span class="mi">&#x1F6D2;</span><span class="ml">Tienda</span></button>
+          <button id="btn-dex" class="fan-item" aria-label="Monsterdex"><span class="mi">&#x1F3C6;</span><span class="ml">Dex</span></button>
+          <button id="btn-name" class="fan-item" aria-label="Nombre"><span class="mi">&#x270F;&#xFE0F;</span><span class="ml">Nombre</span></button>
+          <button id="btn-reserve" class="fan-item hot" aria-label="Reserva natural" hidden><span class="mi">&#x1F33F;</span><span class="ml">Reserva</span><span id="reserve-badge" class="badge" hidden></span></button>
+        </div>
+        <button id="fab" class="fab" aria-label="Menu" aria-expanded="false">&#x2630;<span id="fab-badge" class="badge" hidden></span></button>
       </div>
       <div id="ui-say" class="say-strip log" aria-live="polite"></div>
     </section>
@@ -49,14 +59,6 @@
         <button id="btn-train" class="action-btn btn-train" title="Entrenar">&#x2694;&#xFE0F;</button>
         <button id="btn-feed" class="action-btn btn-feed" title="Alimentar">&#x1F34E;</button>
         <button id="btn-heal" class="action-btn btn-heal" title="Curar">&#x1F48A;</button>
-      </div>
-
-      <div class="menu-grid">
-        <button id="btn-daily" class="menu-btn"><span class="mi">&#x1F4CB;</span><span class="ml">Misiones</span><span id="daily-badge" class="badge" hidden></span></button>
-        <button id="btn-games" class="menu-btn"><span class="mi">&#x1F3AE;</span><span class="ml">Juego</span></button>
-        <button id="btn-shop" class="menu-btn hot"><span class="mi">&#x1F6D2;</span><span class="ml">Tienda</span></button>
-        <button id="btn-dex" class="menu-btn"><span class="mi">&#x1F3C6;</span><span class="ml">Dex</span></button>
-        <button id="btn-name" class="menu-btn"><span class="mi">&#x270F;&#xFE0F;</span><span class="ml">Nombre</span></button>
       </div>
 
       <div class="lcd">
@@ -103,6 +105,7 @@
         <h3>&#x1F3C6; MONSTERDEX</h3>
         <button id="close-dex" class="close-btn" aria-label="Cerrar">X</button>
       </div>
+      <p id="dex-title" class="dex-title" hidden></p>
       <div id="dex-grid" class="dex-grid"></div>
     </div>
   </div>
@@ -159,6 +162,7 @@
         <p id="game-desc" class="game-desc"></p>
         <p id="game-trial" class="game-trial"></p>
         <p id="game-best" class="hint"></p>
+        <button id="master-toggle" class="master-toggle" hidden></button>
         <button id="game-play" class="game-play">&#x25B6; JUGAR</button>
         <p class="hint">Cada partida gasta 8% de saciedad y da monedas y XP.</p>
       </div>
@@ -187,12 +191,44 @@
     </div>
   </div>
 
-  <script charset="utf-8" src="src/js/data.js?v=8.3"></script>
-  <script charset="utf-8" src="src/js/sprites.js?v=8.3"></script>
-  <script charset="utf-8" src="src/js/rooms.js?v=8.3"></script>
-  <script charset="utf-8" src="src/js/accessories.js?v=8.3"></script>
-  <script charset="utf-8" src="src/js/games.js?v=8.3"></script>
-  <script charset="utf-8" src="src/js/app.js?v=8.3"></script>
-  <script charset="utf-8" src="src/js/extras.js?v=8.3"></script>
+  <!-- Modal Fiesta (al liberar a los 10) -->
+  <div id="modal-party" class="modal-overlay">
+    <div class="modal-card party-card">
+      <canvas id="party-canvas" width="192" height="112"></canvas>
+      <h2 class="party-title">&#x1F389; &#xA1;LIBERASTE A LOS 10 MONSTERS!</h2>
+      <p class="party-sub">&#x1F3C5; Nuevo t&iacute;tulo: Guardi&aacute;n de la Biodiversidad de Colombia</p>
+      <ul class="party-list">
+        <li>&#x1F33F; Reserva natural: los 10 viven juntos</li>
+        <li>&#x1F95A; Huevo dorado: un monstruo legendario secreto</li>
+        <li>&#x1F451; Modo Maestro: juegos m&aacute;s dif&iacute;ciles, premios x2</li>
+        <li>&#x1FA99; +500 monedas</li>
+      </ul>
+      <button id="party-close" class="game-play">&#xA1;Continuar!</button>
+    </div>
+  </div>
+
+  <!-- Modal Reserva natural -->
+  <div id="modal-reserve" class="modal-overlay">
+    <div class="modal-card reserve-card">
+      <div class="modal-head">
+        <h3>&#x1F33F; RESERVA NATURAL</h3>
+        <button id="close-reserve" class="close-btn" aria-label="Cerrar">X</button>
+      </div>
+      <canvas id="reserve-canvas" width="192" height="112"></canvas>
+      <p id="reserve-caption" class="reserve-caption"></p>
+      <div class="name-row">
+        <button id="reserve-photo" class="send-btn">&#x1F4F7; Foto</button>
+      </div>
+    </div>
+  </div>
+
+  <script charset="utf-8" src="src/js/data.js?v=9.0"></script>
+  <script charset="utf-8" src="src/js/sprites.js?v=9.0"></script>
+  <script charset="utf-8" src="src/js/rooms.js?v=9.0"></script>
+  <script charset="utf-8" src="src/js/accessories.js?v=9.0"></script>
+  <script charset="utf-8" src="src/js/games.js?v=9.0"></script>
+  <script charset="utf-8" src="src/js/app.js?v=9.0"></script>
+  <script charset="utf-8" src="src/js/endgame.js?v=9.0"></script>
+  <script charset="utf-8" src="src/js/extras.js?v=9.0"></script>
 </body>
 </html>

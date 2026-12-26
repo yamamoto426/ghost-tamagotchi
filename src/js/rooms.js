@@ -99,6 +99,15 @@
       shelf: { wood: '#6e4223', dark: '#3d2415', board: '#5e3720', hl: '#8a5530' },
       items: ['pots', 'pennant']
     },
+    eldorado: {
+      wall: '#2f4a4a', wall2: '#264040', wallStyle: 'stone', base: '#8a6a1a',
+      floor: '#b8851a', floor2: '#8a5f10', floorHi: '#e0b040', floorStyle: 'tiles',
+      rug: ['#f6c344', '#2f7a6a', '#fff3a0'],
+      view: { type: 'sea', sky: '#a8d4c8', far: '#2f8a7a', near: '#e0b040', sun: '#fff3a0' },
+      fire: { base: '#c9951a', mortar: '#8a6a10', mantel: '#8a5f10', hl: '#f6d070' },
+      shelf: { wood: '#8a6a10', dark: '#4a3a0a', board: '#6e5410', hl: '#e0b040' },
+      items: ['banner', 'pennant']
+    },
     costa: {
       wall: '#8fc0c9', wall2: '#7fb0ba', wallStyle: 'planksV', base: '#5a7a84',
       floor: '#8f8a80', floor2: '#757068', floorHi: '#a29d92', floorStyle: 'planks',
@@ -245,7 +254,8 @@
     amazonas: { ground: '#4a7a3a', g2: '#3a6a2a', tree: 'tall',   tc: '#2f6a3a', tc2: '#4f8a4a' },
     llanos:   { ground: '#a4c25a', g2: '#8fae4a', tree: 'lone',   tc: '#5a8a3a', tc2: '#7aaa4a' },
     hogar:    { ground: '#7ab05a', g2: '#5a9a3a', tree: 'fence' },
-    costa:    { ground: '#e8d8a0', g2: '#d4c080', tree: 'rocks' }
+    costa:    { ground: '#e8d8a0', g2: '#d4c080', tree: 'rocks' },
+    eldorado: { ground: '#b8851a', g2: '#8a5f10', tree: 'rocks' }
   };
   function tree(g, kind, x, base, h, hb) {
     if (kind === 'broad' || kind === 'tall') {

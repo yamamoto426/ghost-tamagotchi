@@ -32,7 +32,7 @@ Funciona en el navegador (celular, Raspberry Pi o computador), sin instalar nada
 
 **Toca el cuarto:** la mascota, la chimenea (+4 de salud), el librero, la planta (+3 monedas), la ventana y los accesorios que hayas comprado.
 
-**Menú:** Misiones, Juego, Tienda, Dex (Monsterdex) y Nombre.
+**Menú:** el botón **☰** flotante abre un abanico con Misiones, Juego, Tienda, Dex (Monsterdex) y Nombre. Cuando liberas a los 10 se suma el botón Reserva.
 
 **Estado:** la saciedad baja con el tiempo; si cae por debajo de 25%, empieza a bajar la salud y la mascota se pone triste.
 
@@ -127,6 +127,15 @@ Cada animal tiene 4 accesorios que se compran en la **Tienda**. Al tocarlos en e
 
 Al llegar a la fase 5 el animal toma su forma **Golden** (más parecida al animal real). Unos segundos después camina hasta una puerta, la abre y sale: queda **libre en su hábitat** y recibes **200 monedas**. Desde el Monsterdex puedes visitarlo, pero ya no necesita cuidados. Para seguir jugando, elige otro monster.
 
+## 🏆 Cuando liberas a los 10
+
+Al liberar al décimo monster pasan cuatro cosas especiales:
+
+- **🎉 Gran fiesta y título:** fuegos artificiales y un desfile con los 10 monsters, el título permanente **Guardián de la Biodiversidad de Colombia** (🏅 en la barra de arriba y en el Monsterdex) y **500 monedas**.
+- **🌿 Reserva natural:** un lugar donde los 10 viven juntos. Caminan, se saludan, puedes tocarlos para ver su nombre y su forma, y sacar una **foto** que se guarda en tus descargas. Se abre desde el botón **Reserva** del menú.
+- **🥚 Monstruo legendario secreto:** en el Monsterdex aparece un **huevo dorado**. Es el **Guardián Dorado** y evoluciona como los demás: Huevo Dorado → Cría Dorada → Guardián Joven → Guardián de Guatavita → Guardián de El Dorado. Vive en un templo dorado, su minijuego es *Tesoro de Guatavita* (atrapar monedas y esmeraldas; metas 14 → 20 → 28 → 38) y también tiene 4 accesorios. Cuando llega a la fase 5 también queda libre en su hábitat.
+- **👑 Modo Maestro:** se activa en la ventana de **Juego**. Los minijuegos son más difíciles (más velocidad y menos tiempo) y los premios en monedas valen **x2**. Trae dos exclusivos en la tienda: **Corona de Guardián** (500 monedas) y **Aura dorada** (400 monedas), que se ven en todos los monsters. Además los animales libres te visitan en la Reserva con **regalos** (de 30 a 80 monedas, uno cada 20 minutos y hasta 3 acumulados).
+
 ## 📱 Pantallas
 
 El juego tiene forma de consola portátil y se adapta solo:
@@ -148,6 +157,7 @@ src/js/rooms.js     Cuartos temáticos y hábitats
 src/js/accessories.js  Dibujo y animación de accesorios
 src/js/games.js     Los minijuegos de cada animal
 src/js/app.js       Lógica principal: estado, evolución, escena, liberación
+src/js/endgame.js    Fiesta final, Reserva natural y regalos
 src/js/extras.js    Tienda, misiones diarias y ventana de minijuego
 ```
 
@@ -178,6 +188,7 @@ El trabajo se organiza con **ramas e issues**:
 
 | Versión | Novedades |
 |---|---|
+| v9.0 | Menú flotante en abanico, fiesta final, Reserva natural, monstruo legendario y Modo Maestro |
 | v8.3 | Mensajes de la mascota en una franja bajo la pantalla, planta sin tapar, ajustes de tamaño |
 | v8.1 | Marco de consola de juego, diseño adaptable, sin pantalla completa |
 | v8.0 | Minijuego propio por animal, accesorios coleccionables, botones y barras grandes |

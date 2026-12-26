@@ -14,7 +14,8 @@
     amazonas: { sky: '#b8dcae', far: '#5a9a5a', ground: '#4a7a3a', ground2: '#3a6a2a' },
     llanos:   { sky: '#f2cf9a', far: '#c9a24a', ground: '#a4c25a', ground2: '#8fae4a' },
     hogar:    { sky: '#b8d4e8', far: '#7a9a6a', ground: '#7ab05a', ground2: '#5a9a3a' },
-    costa:    { sky: '#a8dcea', far: '#3f9ab8', ground: '#e8d8a0', ground2: '#d4c080' }
+    costa:    { sky: '#a8dcea', far: '#3f9ab8', ground: '#e8d8a0', ground2: '#d4c080' },
+    eldorado: { sky: '#a8d4c8', far: '#2f8a7a', ground: '#d9b24a', ground2: '#b8851a' }
   };
   MC.SKINS = SKINS;
 
@@ -48,7 +49,7 @@
     const env = {
       g, W: GW, H: GH, sk: SKINS[skinKey] || SKINS.selva, skinKey,
       alive: () => on,
-      hud: api.hud, beep: api.beep,
+      hud: api.hud, beep: api.beep, hard: !!api.hard,
       sprite: () => api.sprite(),
       petDraw(x, feetY, alpha) {
         const s = api.sprite();
@@ -107,7 +108,8 @@
      ===================================================== */
   function runner(env) {
     const g = env.g, G0 = 80, px = 24;
-    let py = G0, vy = 0, scroll = 0, speed = 52, spawn = 1.1, score = 0, lives = 2, inv = 0, t = 0;
+    const HF = env.hard ? 1.25 : 1;
+    let py = G0, vy = 0, scroll = 0, speed = 52 * HF, spawn = 1.1, score = 0, lives = 2, inv = 0, t = 0;
     const obs = [];
     const jump = () => { if (py >= G0 - 0.5) { vy = -190; env.beep(520, 0.08); } };
     env.onTap(jump);
@@ -127,7 +129,7 @@
       }
     }
     env.loop((dt) => {
-      t += dt; scroll += speed * dt; speed = Math.min(96, 52 + t * 0.9);
+      t += dt; scroll += speed * dt; speed = Math.min(96 * HF, (52 + t * 0.9) * HF);
       vy += 560 * dt; py += vy * dt;
       if (py > G0) { py = G0; vy = 0; }
       spawn -= dt;
@@ -164,6 +166,7 @@
   function whack(env) {
     const g = env.g, home = env.skinKey === 'hogar';
     const holes = [[28, 34], [64, 34], [100, 34], [28, 68], [64, 68], [100, 68]].map((p) => ({ x: p[0], y: p[1], s: 'empty', k: null, t: 0, life: 0 }));
+    const HF = env.hard ? 1.3 : 1;
     let time = 30, score = 0, spawn = 0.4, flash = 0, flashC = '#fff';
     env.onTap((x, y) => {
       holes.forEach((h) => {
@@ -210,9 +213,9 @@
         if (free.length) {
           const h = free[Math.floor(Math.random() * free.length)];
           h.s = 'up'; h.k = Math.random() < 0.74 ? 'good' : 'bad'; h.t = 0;
-          h.life = Math.max(0.6, 1.15 - (30 - time) * 0.017);
+          h.life = Math.max(0.6, 1.15 - (30 - time) * 0.017) / HF;
         }
-        spawn = Math.max(0.3, 0.7 - (30 - time) * 0.012) * (0.8 + Math.random() * 0.4);
+        spawn = Math.max(0.3, 0.7 - (30 - time) * 0.012) * (0.8 + Math.random() * 0.4) / HF;
       }
       holes.forEach((h) => {
         if (h.s === 'up') { h.t += dt; if (h.t >= h.life) { h.s = 'empty'; h.k = null; } }
@@ -231,7 +234,8 @@
      3) FLAPPY (condor: cumbre)
      ===================================================== */
   function flappy(env) {
-    const g = env.g, X = 30, GAP = 38, PW = 18;
+    const HF = env.hard ? 1.2 : 1;
+    const g = env.g, X = 30, GAP = env.hard ? 33 : 38, PW = 18;
     let y = 44, vy = 0, started = false, score = 0, scroll = 0, t = 0;
     const pipes = [];
     const flap = () => { started = true; vy = -125; env.beep(560, 0.06); };
@@ -245,11 +249,11 @@
     env.loop((dt) => {
       t += dt;
       if (started) {
-        vy += 400 * dt; y += vy * dt; scroll += 40 * dt;
+        vy += 400 * dt; y += vy * dt; scroll += 40 * HF * dt;
         if (!pipes.length || pipes[pipes.length - 1].x < GW - 64) pipes.push({ x: GW + 4, gy: 12 + Math.random() * (88 - GAP - 24), passed: false });
         for (let i = pipes.length - 1; i >= 0; i--) {
           const p = pipes[i];
-          p.x -= 40 * dt;
+          p.x -= 40 * HF * dt;
           if (!p.passed && p.x + PW < X - 8) { p.passed = true; score++; env.beep(880, 0.07); }
           if (X + 8 > p.x && X - 8 < p.x + PW && (y - 9 < p.gy || y + 9 > p.gy + GAP)) { env.beep(140, 0.25); env.end(score); return; }
           if (p.x < -PW - 4) pipes.splice(i, 1);
@@ -269,6 +273,8 @@
      ===================================================== */
   function catcher(env) {
     const g = env.g, pw = 32;
+    const HF = env.hard ? 1.25 : 1;
+    const gold = env.skinKey === 'eldorado';
     let px = GW / 2, tx = GW / 2, score = 0, time = 30, spawn = 0, stun = 0;
     const items = [], keys = {};
     env.onTap((x) => { tx = x; });
@@ -285,7 +291,7 @@
       if (spawn <= 0) {
         spawn = 0.45 + Math.random() * 0.4;
         const r = Math.random();
-        items.push({ x: 6 + Math.random() * (GW - 12), y: -6, v: 32 + Math.random() * 28 + (30 - time) * 1.2, t: r < 0.62 ? 'fruit' : (r < 0.74 ? 'gold' : 'crab') });
+        items.push({ x: 6 + Math.random() * (GW - 12), y: -6, v: (32 + Math.random() * 28 + (30 - time) * 1.2) * HF, t: r < 0.62 ? 'fruit' : (r < 0.74 ? 'gold' : 'crab') });
       }
       stun = Math.max(0, stun - dt);
       for (let i = items.length - 1; i >= 0; i--) {
@@ -301,7 +307,10 @@
       backdrop(g, env.sk, 0, 84);
       items.forEach((it) => {
         const x = Math.round(it.x), y = Math.round(it.y);
-        if (it.t === 'fruit') { disc(g, x, y + 3, 4, '#f2a23a'); rect(g, x, y - 2, 2, 2, '#3d9a3d'); rect(g, x - 2, y + 1, 1, 1, '#ffe0a0'); }
+        if (gold && it.t === 'fruit') { disc(g, x, y + 3, 4, '#f6c344'); rect(g, x - 1, y + 1, 2, 4, '#b8851a'); rect(g, x - 2, y + 1, 1, 1, '#fff3a0'); }
+        else if (gold && it.t === 'gold') { rect(g, x - 1, y - 1, 3, 9, '#2fa86f'); rect(g, x - 3, y + 2, 7, 3, '#2fa86f'); rect(g, x - 1, y + 1, 1, 1, '#c9f5d9'); }
+        else if (gold && it.t === 'crab') { rect(g, x - 4, y + 1, 8, 5, '#6e737c'); rect(g, x - 3, y, 6, 2, '#9a9fa8'); }
+        else if (it.t === 'fruit') { disc(g, x, y + 3, 4, '#f2a23a'); rect(g, x, y - 2, 2, 2, '#3d9a3d'); rect(g, x - 2, y + 1, 1, 1, '#ffe0a0'); }
         else if (it.t === 'gold') { disc(g, x, y + 3, 4, '#f6c344'); rect(g, x - 2, y + 1, 2, 2, '#fff3a0'); rect(g, x - 1, y - 3, 3, 2, '#4f9a4f'); }
         else { rect(g, x - 4, y + 1, 8, 4, '#d4584a'); rect(g, x - 6, y - 1, 3, 3, '#d4584a'); rect(g, x + 3, y - 1, 3, 3, '#d4584a'); rect(g, x - 2, y, 1, 1, '#2a1810'); rect(g, x + 1, y, 1, 1, '#2a1810'); }
       });
@@ -315,12 +324,13 @@
      ===================================================== */
   function lanes(env) {
     const g = env.g, LY = [26, 52, 78], X = 22;
-    let lane = 1, ly = LY[1], score = 0, lives = 3, speed = 48, spawn = 0.6, inv = 0, t = 0, scroll = 0;
+    const HF = env.hard ? 1.2 : 1;
+    let lane = 1, ly = LY[1], score = 0, lives = 3, speed = 48 * HF, spawn = 0.6, inv = 0, t = 0, scroll = 0;
     const items = [];
     env.onTap((x, y) => { lane = y < GH / 3 ? 0 : (y < (2 * GH) / 3 ? 1 : 2); });
     env.onKey((k, d) => { if (!d) return; if (k === 'ArrowUp') lane = Math.max(0, lane - 1); if (k === 'ArrowDown') lane = Math.min(2, lane + 1); });
     env.loop((dt) => {
-      t += dt; scroll += speed * dt; speed = Math.min(115, 48 + t * 1.6);
+      t += dt; scroll += speed * dt; speed = Math.min(115 * HF, (48 + t * 1.6) * HF);
       ly += (LY[lane] - ly) * Math.min(1, dt * 14);
       spawn -= dt;
       if (spawn <= 0) { items.push({ x: GW + 8, l: Math.floor(Math.random() * 3), k: Math.random() < 0.62 ? 'lily' : 'log' }); spawn = 0.55 + Math.random() * 0.5; }
@@ -353,7 +363,8 @@
      ===================================================== */
   function swing(env) {
     const g = env.g, AX = 40, AY = -2, L = 52, NX = 92, th0 = 0.78, A = 1.0;
-    let t = 0, omega = 2.1, win = 0.3, score = 0, lives = 3, state = 'swing', anim = 0, shift = 0, from = null, fall = null;
+    const HF = env.hard ? 1.12 : 1;
+    let t = 0, omega = 2.1 * HF, win = env.hard ? 0.26 : 0.3, score = 0, lives = 3, state = 'swing', anim = 0, shift = 0, from = null, fall = null;
     const pos = (a) => [AX + L * Math.sin(a), AY + L * Math.cos(a)];
     const angle = () => A * Math.sin(omega * t);
     function tap() {
@@ -381,7 +392,7 @@
         anim += dt / 0.3;
         const u = Math.min(1, anim);
         p = [NX, AY + L * 0.68 + (L - L * 0.68) * u];
-        if (u >= 1) { state = 'shift'; shift = 0; score++; omega = Math.min(3.4, omega + 0.09); win = Math.max(0.12, 0.3 - score * 0.015); }
+        if (u >= 1) { state = 'shift'; shift = 0; score++; omega = Math.min(3.4 * HF, omega + 0.09); win = Math.max(env.hard ? 0.1 : 0.12, (env.hard ? 0.26 : 0.3) - score * 0.015); }
       } else if (state === 'shift') {
         shift += dt / 0.45;
         const u = Math.min(1, shift);
@@ -430,7 +441,8 @@
       accepting = false;
       env.hud('Nivel ' + (seq.length - 1), 'Mira...');
       let t = 600;
-      seq.forEach((v) => { env.later(() => flash(v, 380), t); t += 620; });
+      const GAPMS = env.hard ? 470 : 620, FL = env.hard ? 300 : 380;
+      seq.forEach((v) => { env.later(() => flash(v, FL), t); t += GAPMS; });
       env.later(() => { pos = 0; accepting = true; env.hud('Nivel ' + (seq.length - 1), '\u00A1Tu turno!'); }, t);
     }
     pads.forEach((b, i) => {
@@ -460,7 +472,7 @@
     const deck = syms.concat(syms).map((s) => ({ s, r: Math.random() })).sort((a, b) => a.r - b.r).map((o) => o.s);
     const grid = dom.querySelector('#pairs-grid');
     grid.textContent = '';
-    let time = 45, found = 0, open = [], lock = false;
+    let time = env.hard ? 38 : 45, found = 0, open = [], lock = false;
     const cards = deck.map((s, i) => {
       const b = document.createElement('button');
       b.className = 'pair-card';

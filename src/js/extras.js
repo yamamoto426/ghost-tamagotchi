@@ -87,6 +87,26 @@
       row.appendChild(btns);
       list.appendChild(row);
     });
+    if (A().allFreed()) {
+      list.appendChild(el('h4', 'shop-sub', 'Exclusivos del Maestro'));
+      Object.keys(MC.EXCLUSIVE).forEach((k) => {
+        const d = MC.EXCLUSIVE[k];
+        const row = el('div', 'shop-item');
+        const info = el('div', 'shop-info');
+        info.appendChild(el('div', 'shop-name', '\uD83D\uDC51 ' + d.name));
+        info.appendChild(el('div', 'shop-desc', d.desc));
+        const btns = el('div', 'shop-btns');
+        if (state.decor[k]) btns.appendChild(el('span', 'shop-owned', '\u2714 Tienes'));
+        else {
+          const buy = el('button', 'shop-btn buy', '\uD83E\uDE99 ' + d.price);
+          buy.onclick = () => buyExclusive(k);
+          btns.appendChild(buy);
+        }
+        row.appendChild(info);
+        row.appendChild(btns);
+        list.appendChild(row);
+      });
+    }
   }
   function buyFood(k) {
     const state = st(), f = MC.FOODS[k];
@@ -108,6 +128,17 @@
     A().say(r.done ? '¡Completé mi colección de accesorios!' : '¡Gracias! ¡Quiero probarlo ya!', 4500);
     if (r.bonus) A().logMsg('Colección completa: +' + r.bonus + ' monedas!');
     renderShop();
+  }
+  function buyExclusive(k) {
+    const state = st(), d = MC.EXCLUSIVE[k];
+    if (state.decor[k]) return;
+    if (state.coins < d.price) { A().logMsg('Te faltan ' + (d.price - state.coins) + ' monedas para ' + d.name + '.'); A().tone('angry'); return; }
+    state.coins -= d.price;
+    state.decor[k] = true;
+    A().tone('evo');
+    A().logMsg('Nuevo exclusivo: ' + d.name + '!');
+    A().say('¡Mira cómo brillo!', 3500);
+    A().save(); A().render(); renderShop();
   }
   function buyDecor(k) {
     const state = st(), d = MC.DECOR[k];
@@ -157,6 +188,14 @@
     const ready = d ? d.m.filter((m) => m.p >= m.n && !m.c).length : 0;
     const b = $('daily-badge');
     if (b) { b.hidden = !ready; b.textContent = ready ? String(ready) : ''; }
+    if (MC.fabBadge) MC.fabBadge();
+  };
+  MC.fabBadge = function () {
+    const d = st().daily;
+    const ready = d ? d.m.filter((m) => m.p >= m.n && !m.c).length : 0;
+    const gifts = MC.giftsAvailable ? MC.giftsAvailable() : 0;
+    const b = $('fab-badge');
+    if (b) { const n = ready + gifts; b.hidden = !n; b.textContent = n ? String(n) : ''; }
   };
   function missionText(m) { return cap(MC.ACT_TEXT[m.a]) + ' ' + m.n + (m.n === 1 ? ' vez' : ' veces'); }
   function renderDaily() {
@@ -226,6 +265,10 @@
       ? 'Ya completaste todas las pruebas de evolución.'
       : 'Prueba de evolución: supera ' + t.target + ' puntos' + (t.passed ? ' \u2714 ¡superada!' : '  (tu mejor puntaje: ' + t.best + ')');
     $('game-best').textContent = 'Récord de ' + A().petName() + ': ' + (st().best[t.key] || 0) + ' puntos';
+    const mt = $('master-toggle');
+    mt.hidden = !A().allFreed();
+    mt.textContent = '\uD83D\uDC51 Modo Maestro: ' + (st().master ? 'SÍ (premios x' + MC.MASTER_REWARD + ', más difícil)' : 'NO');
+    mt.classList.toggle('on', !!st().master);
     showGameView('game-menu');
   }
   function openGames() {
@@ -249,6 +292,7 @@
       hud: (l, r) => { $('gh-l').textContent = l; $('gh-r').textContent = r; },
       beep: (f, d) => A().beep(f, d),
       sprite: () => A().spriteCanvas(),
+      hard: !!(st().master && A().allFreed()),
       onEnd: finishGame
     };
     current = MC.games.start(g.kind, g.skin, $('game-canvas'), view === 'canvas' ? null : $(viewId), api);
@@ -257,13 +301,14 @@
     current = null;
     const state = st(), g = A().SP().evo.game;
     const prevBest = state.best[state.species] || 0;
-    const reward = Math.round(score * (MC.GAME_REWARD[g.kind] || 2));
+    const maestro = !!(state.master && A().allFreed());
+    const reward = Math.round(score * (MC.GAME_REWARD[g.kind] || 2) * (maestro ? MC.MASTER_REWARD : 1));
     state.coins += reward;
     A().tone(reward > 0 ? 'evo' : 'click');
     const res = A().submitScore(score);
     A().act('play');
     A().save(); A().render();
-    let txt = 'Puntaje: ' + score + (score > prevBest ? '  \u2605 ¡Nuevo récord!' : '') + '\nPremio: +' + reward + ' monedas';
+    let txt = 'Puntaje: ' + score + (score > prevBest ? '  \u2605 ¡Nuevo récord!' : '') + '\nPremio: +' + reward + ' monedas' + (maestro ? ' (Modo Maestro)' : '');
     if (res.target) {
       if (res.newly) txt += '\n¡PRUEBA SUPERADA!';
       else if (res.passed) txt += '\nPrueba ya superada \u2714';
@@ -273,7 +318,40 @@
     showGameView('game-result');
   }
 
+  function setupFan() {
+    const fab = $('fab'), fan = $('fan'), back = $('fan-back');
+    const visible = () => Array.from(fan.children).filter((c) => !c.hidden);
+    function place() {
+      const its = visible(), n = its.length;
+      const area = $('scene-area');
+      const k = Math.min(1, Math.max(0.5, ((area.clientHeight || 260) - 50) / 175));
+      const r1 = 96 * k, r2 = 146 * k;
+      its.forEach((item, i) => {
+        const a = ((n === 1 ? 135 : 180 - i * (90 / (n - 1))) * Math.PI) / 180;
+        const r = i % 2 === 0 ? r1 : r2;
+        item.style.setProperty('--tx', Math.round(Math.cos(a) * r) + 'px');
+        item.style.setProperty('--ty', Math.round(-Math.sin(a) * r) + 'px');
+        item.style.transitionDelay = (i * 28) + 'ms';
+      });
+    }
+    function open() { place(); fan.classList.add('open'); fab.classList.add('open'); back.hidden = false; fab.setAttribute('aria-expanded', 'true'); A().tone('click'); }
+    function close() { fan.classList.remove('open'); fab.classList.remove('open'); back.hidden = true; fab.setAttribute('aria-expanded', 'false'); }
+    fab.onclick = (e) => { if (e) e.stopPropagation(); if (fan.classList.contains('open')) close(); else open(); };
+    back.onclick = close;
+    Array.from(fan.children).forEach((c) => c.addEventListener('click', close));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+    MC.closeFan = close;
+  }
+
   MC.extrasInit = function () {
+    setupFan();
+    $('master-toggle').onclick = () => {
+      if (!A().allFreed()) return;
+      st().master = !st().master;
+      A().save();
+      A().tone(st().master ? 'evo' : 'click');
+      renderGameMenu();
+    };
     $('btn-shop').onclick = () => { if (A().busy()) return; A().tone('love'); renderShop(); A().openOnly('modal-shop'); };
     $('close-shop').onclick = () => closeModal('modal-shop');
     $('btn-daily').onclick = () => { if (A().busy()) return; A().tone('love'); renderDaily(); A().openOnly('modal-daily'); };

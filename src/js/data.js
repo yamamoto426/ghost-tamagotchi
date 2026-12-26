@@ -48,6 +48,19 @@
   // Premio por liberar a un monster Golden
   MC.FREE_BONUS = 200;
 
+  // ---- Final del juego: al liberar a los 10 monsters de Colombia ----
+  MC.BASE_KEYS = ['leopardo', 'oso', 'condor', 'guacamaya', 'capibara', 'loro', 'titi', 'conejo', 'pinscher', 'pitbull'];
+  MC.LEGEND_KEY = 'dorado';
+  MC.TITLE_TEXT = 'Guardián de la Biodiversidad de Colombia';
+  MC.TITLE_BONUS = 500;
+  MC.MASTER_REWARD = 2;          // premio x2 en Modo Maestro
+  MC.GIFT = { everyMin: 20, max: 3, minCoins: 30, maxCoins: 80 };
+  // Accesorios exclusivos del Modo Maestro (se ven en todos los monsters)
+  MC.EXCLUSIVE = {
+    crown: { name: 'Corona de Guardián', price: 500, desc: 'Una corona dorada sobre tu mascota' },
+    aura:  { name: 'Aura dorada', price: 400, desc: 'Un brillo dorado siempre encendido' }
+  };
+
   // Cada especie: aspecto chibi (fases 1-4), cuarto propio y su camino de evolucion
   // evo.focus  = accion que da el doble de XP
   // evo.quests = un reto por cada salto de fase: [accion, veces]
@@ -180,6 +193,20 @@
         { id: 'toy_f2', arch: 'toy', name: 'Hueso', price: 70, c1: '#f3e7d3', c2: '#c9b08a', shape: 'bone', slot: 'F2' },
         { id: 'bowl_f3', arch: 'bowl', name: 'Plato de agua', price: 100, c1: '#7cc4f0', c2: '#5a5f66', shape: null, slot: 'F3' },
         { id: 'swing_h', arch: 'swing', name: 'Llanta colgante', price: 140, c1: '#2a2a30', c2: '#555560', shape: 'tire', slot: 'H' }
+      ]
+    },
+    dorado: {
+      name: 'GUARDIÁN DORADO', label: 'Guardián', room: 'eldorado', roomLabel: 'EL DORADO', legendary: true,
+      ear: 'pointy', body: '#f6c344', sec: '#8a5a1a', belly: '#fff3a0', cheek: '#e0705a',
+      marks: [[5,5,'s'],[9,5,'s'],[7,6,'s'],[3,12,'s'],[12,12,'s'],[3,6,'s'],[12,6,'s']],
+      evo: { names: ['Huevo Dorado', 'Cría Dorada', 'Guardián Joven', 'Guardián de Guatavita', 'Guardián de El Dorado'],
+             focus: 'window', part: 'alas',
+             game: { kind: 'catch', skin: 'eldorado', name: 'Tesoro de Guatavita', desc: 'Atrapa monedas y esmeraldas del tesoro. ¡Esquiva las piedras!', targets: [14, 20, 28, 38] } },
+      acc: [
+        { id: 'ball_f1', arch: 'ball', name: 'Esfera de oro', price: 40, c1: '#f6c344', c2: '#b8851a', shape: null, slot: 'F1' },
+        { id: 'bowl_f2', arch: 'bowl', name: 'Copa sagrada', price: 70, c1: '#2fa86f', c2: '#f6c344', shape: null, slot: 'F2' },
+        { id: 'pillow_f3', arch: 'pillow', name: 'Cojín muisca', price: 100, c1: '#b0433a', c2: '#f6c344', shape: null, slot: 'F3' },
+        { id: 'swing_h', arch: 'swing', name: 'Balsa colgante', price: 140, c1: '#d9b36a', c2: '#8a5a1a', shape: 'hammock', slot: 'H' }
       ]
     }
   };
